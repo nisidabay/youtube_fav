@@ -30,7 +30,6 @@ class Application(ttk.Window):
         self.dbu.create_tables()
 
         self.create_widgets()
-        self.read_data()
 
     def create_widgets(self) -> None:
         """
@@ -147,12 +146,6 @@ class Application(ttk.Window):
         )
         self.exit_button.pack(pady=10)
 
-        # -- Store the queries
-        self.filter = {
-            "all": self.dbu.get_videos(),
-            "category": lambda argument: self.dbu.filter_videos_by_category(argument),
-            "channel": lambda argument: self.dbu.filter_videos_by_channel(argument),
-        }
         # -- Refresh the data to display
         self.read_data()
 
@@ -165,12 +158,11 @@ class Application(ttk.Window):
         """
 
         if query == "all":
-            messagebox.showinfo(message="Default query: all")
-            self.query_videos = self.filter["all"]
+            self.query_videos = self.dbu.get_videos()
         elif query == "category":
-            self.query_videos = self.filter["category"](query_arg)
+            self.query_videos = self.dbu.filter_videos_by_category(query_arg)
         elif query == "channel":
-            self.query_videos = self.filter["channel"](query_arg)
+            self.query_videos = self.dbu.filter_videos_by_channel(query_arg)
         else:
             messagebox.showwarning(
                 title="No records", message="Database contains no records"
@@ -329,6 +321,7 @@ class Application(ttk.Window):
                 title="No video selected",
                 message="Please select a video to delete.",
             )
+            return
 
         if messagebox.askyesno(
             title="Delete record?", message="Do you want to delete the video?"
