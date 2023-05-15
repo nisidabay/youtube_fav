@@ -21,7 +21,7 @@ class Application(ttk.Window):
         """
         Initialize the Application object.
         """
-        super().__init__(themename="darkly")
+        super().__init__(themename="cerculean")
         self.title("Youtube videos management")
         self.geometry("1000x600")
 
@@ -30,10 +30,11 @@ class Application(ttk.Window):
         self.dbu.create_tables()
 
         self.create_widgets()
+        self.mainloop()
 
     def create_widgets(self) -> None:
         """
-        Create the widgets for the GUI.
+        Create the widgets for the GUI
         """
 
         # -- frames
@@ -43,7 +44,6 @@ class Application(ttk.Window):
         main_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         # -- treeview
-
         self.style.configure(
             "Treeview",
             font=("Arial", 12),
@@ -52,6 +52,7 @@ class Application(ttk.Window):
             main_frame,
             columns=("video_id", "video_title", "video_link", "video_channel"),
             show="headings",
+            bootstyle="info",
         )
         # self.treeview.configure(style="Treeview")
 
@@ -149,8 +150,6 @@ class Application(ttk.Window):
         # -- Refresh the data to display
         self.read_data()
 
-        self.mainloop()
-
     def read_data(self, query: str = "all", query_arg: str = ""):
         """
         Read data from the tables in the database based on the query_arg
@@ -182,13 +181,18 @@ class Application(ttk.Window):
 
         # self.query_videos = self.dbu.get_videos()
 
-        for video in self.query_videos:
-            video_id = video["video_id"]
-            title = video["title"]
-            link = video["link"]
-            channel = video["channel"]
-            self.treeview.insert(
-                "", tk.END, text="", values=(video_id, title, link, channel)
+        if self.query_videos:
+            for video in self.query_videos:
+                video_id = video["video_id"]
+                title = video["title"]
+                link = video["link"]
+                channel = video["channel"]
+                self.treeview.insert(
+                    "", tk.END, values=(video_id, title, link, channel)
+                )
+        else:
+            messagebox.showwarning(
+                title="Filter warning", message="No videos maching the criteria"
             )
 
     def add_videos(self):
@@ -283,7 +287,6 @@ class Application(ttk.Window):
             self.video_channel_var.get(),
             self.combo_var.get()[0],
         ]
-        print("_add_video")
 
         for validate in _fields_to_validate:
             if validate == "":
@@ -292,7 +295,6 @@ class Application(ttk.Window):
                 )
                 return
 
-        print("_add_video insert")
         self.query_insert_video = self.dbu.insert_video(
             self.video_title_var.get(),
             self.video_link_var.get(),
@@ -341,7 +343,6 @@ class Application(ttk.Window):
             # Retrieve the record data
             video_id = self.treeview.item(selected_item, "values")[0]
             video_data = self.dbu.get_videos(video_id)
-            print(f"data from modify_selected_video: {video_data}")
             self._modify_video(video_data)
         else:
             messagebox.showwarning(
@@ -405,12 +406,8 @@ class Application(ttk.Window):
 
         # --Combobox video_categories
         categories = self.dbu._show_categories()
-        # DEBUG
-        print(f"items from _modify_video: {categories}")
 
         self.combo_var = tk.StringVar(value=video_data[0]["categories"])
-        # DEBUG
-        print(f"Combobox value= {self.combo_var.get()}")
 
         self.video_categories = ttk.Combobox(
             self.dialog, textvariable=self.combo_var, values=categories
@@ -421,9 +418,9 @@ class Application(ttk.Window):
             self.dialog,
             text="Save changes",
             style="Accent.TButton",
-            command=lambda: threading.Thread(
-                target=self._get_new_values(video_data[0]["video_id"]).start()
-            ),
+            # command=lambda: threading.Thread(
+            #     target=self._get_new_values(video_data[0]["video_id"]).start()
+            command=lambda: self._get_new_values(video_data[0]["video_id"]),
         )
 
         add_button.pack(
@@ -475,7 +472,6 @@ class Application(ttk.Window):
             video_id = self.treeview.item(selected_item, "values")[0]
             video_data = self.dbu.get_videos(video_id)
             self.video_link = video_data[0]["link"]
-            print(self.video_link)
 
         else:
             messagebox.showwarning(
@@ -565,6 +561,9 @@ class Application(ttk.Window):
                 command = ["bash", "mail.sh", self.video_link, subject, mail]
                 is_mail_sent = subprocess.run(command, stdout=subprocess.PIPE)
                 if is_mail_sent.returncode == 0:
+                    messagebox.showinfo(
+                        title="Message sent", message="Video link successfully sent"
+                    )
                     self.on_mail_window_close()
 
             except (IndexError, subprocess.SubprocessError):
@@ -578,8 +577,7 @@ class Application(ttk.Window):
 
     def fd_create_widgets(self):
         """Filter videos on Category or Channel"""
-        master = self
-        fd = FilterDialog(tk.Toplevel, master)
+        fd = FilterDialog(tk.Toplevel, self)
 
     def center_window(self, width, height) -> str:
         """Center the window on the screen"""
@@ -602,28 +600,31 @@ class FilterDialog:
         master: main Application
         """
         self.master = master
-        super().__init__()
 
-        # DEBUG: Remove it
-        print(f"self:{self}, parent:{parent}, master:{master}")
+        self.create_widgets()
 
+    def create_widgets(self) -> None:
+        """Create the widgets for the Toplevel"""
         # -- Create Toplevel
         self.filter_dialog = tk.Toplevel(self.master)
         self.filter_dialog.title("Filter Dialog")
-        self.filter_dialog.geometry(self.master.center_window(600, 300))
+        self.filter_dialog.geometry(self.master.center_window(305, 200))
         self.filter_dialog.resizable(False, False)
+        self.filter_dialog.columnconfigure((0, 1, 2), weight=1)
 
         # -- Combobox values
+        # -- Get values from database
         categories = self.master.dbu._show_categories()
         channels = self.master.dbu._show_channels()
 
         # -- tk variables
-        self.category_var = tk.StringVar(value="categories")
         self.category_var = tk.StringVar(value=categories[0])
         self.channel_var = tk.StringVar(value=channels[0])
+
         # -- tk variable shared among Radiobuttons
         self.radios_var = tk.IntVar()
 
+        # -- Radiobutton category
         self.rb_category = ttk.Radiobutton(
             self.filter_dialog,
             text="Categories",
@@ -631,8 +632,9 @@ class FilterDialog:
             value=1,
             command=self.enable_combobox,
         )
-        self.rb_category.grid(row=0, column=0, sticky=tk.W, padx=5)
+        self.rb_category.grid(row=0, column=0, sticky=tk.W, padx=10)
 
+        # -- Combobox category
         self.cb_category = ttk.Combobox(
             self.filter_dialog,
             values=categories,
@@ -641,6 +643,7 @@ class FilterDialog:
         )
         self.cb_category.grid(row=0, column=1, sticky=tk.E, padx=5, pady=15)
 
+        # -- Radiobutton channel
         self.rb_channel = ttk.Radiobutton(
             self.filter_dialog,
             text="Channels",
@@ -648,8 +651,9 @@ class FilterDialog:
             value=2,
             command=self.enable_combobox,
         )
-        self.rb_channel.grid(row=1, column=0, sticky=tk.W, padx=5)
+        self.rb_channel.grid(row=1, column=0, sticky=tk.W, padx=10)
 
+        # -- Combobox channel
         self.cb_channel = ttk.Combobox(
             self.filter_dialog,
             values=channels,
@@ -658,25 +662,35 @@ class FilterDialog:
         )
         self.cb_channel.grid(row=1, column=1, sticky=tk.E, padx=5, pady=15)
 
+        # -- Button select
         self.btn_select = ttk.Button(
             self.filter_dialog, text="Select", command=self.selection
         )
-        self.btn_select.grid(row=3, column=0, padx=5, pady=15)
+        self.btn_select.grid(row=3, column=0, columnspan=1, padx=5, pady=15)
 
+        # -- Button cancel
         self.btn_cancel = ttk.Button(
             self.filter_dialog, text="Cancel", command=self.cancel
         )
-        self.btn_cancel.grid(row=3, column=1, padx=5, pady=15)
+        self.btn_cancel.grid(row=3, column=1, padx=5, pady=15, sticky=tk.E)
 
-    def selection(self):
-        print(f"radios_var:{self.radios_var.get()}")
-        print(f"category_var:{self.category_var.get()}")
-        print(f"channel_var:{self.channel_var.get()}")
+    def selection(self) -> list:
+        """Show the videos by filter"""
+
+        if self.radios_var.get() == 1:
+            category = self.category_var.get()
+            self.master.read_data("category", category)
+        elif self.radios_var.get() == 2:
+            channel = self.channel_var.get()
+            self.master.read_data("channel", channel)
 
     def cancel(self):
+        """Quit Toplevel"""
         self.filter_dialog.destroy()
 
     def enable_combobox(self) -> None:
+        """Switch between comboboxes"""
+
         if self.radios_var.get() == 1:
             self.cb_category.configure(state="normal")
             self.cb_channel.configure(state="disabled")

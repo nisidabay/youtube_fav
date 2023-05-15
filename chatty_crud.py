@@ -44,15 +44,20 @@ class MyDatabase:
 
     def _show_categories(self) -> list:
         """Show all the categories"""
-        return self.cursor.execute(
+        categories = self.cursor.execute(
             "SELECT DISTINCT category_name FROM categories_table"
         ).fetchall()
 
+        return [category[0] for category in categories]
+
     def _show_channels(self) -> list:
         """Show all the channels"""
-        return self.cursor.execute(
+
+        channels = self.cursor.execute(
             "SELECT DISTINCT video_channel FROM videos_table"
         ).fetchall()
+
+        return [channel[0] for channel in channels]
 
     def insert_video(
         self, title: str, link: str, channel: str, categories: list
@@ -129,11 +134,12 @@ class MyDatabase:
         # -- Update video_categories_table and categories_table
         if categories is not None:
             # -- Get the current category_ids associated with the video
-            self.cursor.execute(
+            current_category_ids = self.cursor.execute(
                 "SELECT category_id FROM video_categories_table WHERE video_id=?",
                 (video_id,),
-            )
-            current_category_ids = [row[0] for row in self.cursor.fetchall()]
+            ).fetchone()
+            # FIX: RETURN ONE RECORD NOT A LIST
+            # current_category_ids = [row[0] for row in self.cursor.fetchall()]
 
             # -- Get the category if it has changed or it is new
             new_category_ids = []
@@ -218,25 +224,56 @@ class MyDatabase:
             (video_id,),
         ).fetchone()
 
-    def filter_videos_by_category(self, category_id: int) -> list:
-        """List of videos by category"""
+    def filter_videos_by_category(self, category_name: str) -> list:
+        """Return a list of videos by category"""
 
-        return self.cursor.execute(
-            """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
-        FROM videos_table vt
-        INNER JOIN video_categories_table vc
-        ON vt.video_id = vc.video_id WHERE vc.category_id=?""",
-            (category_id,),
-        ).fetchall()
+        with contextlib.suppress(TypeError):
+            category_id = self.cursor.execute(
+                """SELECT category_id FROM categories_table
+                WHERE category_name=?""",
+                (category_name,),
+            ).fetchone()
+
+            filtered_videos = self.cursor.execute(
+                """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
+                FROM videos_table vt
+                INNER JOIN video_categories_table vc ON vt.video_id = vc.video_id
+                WHERE vc.category_id=?""",
+                (category_id[0],),
+            ).fetchall()
+
+            return self._filtered_videos(filtered_videos)
 
     def filter_videos_by_channel(self, video_channel: str) -> list:
         """List of videos by channel"""
 
-        return self.cursor.execute(
-            """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
-        FROM videos_table vt WHERE vt.video_channel=?""",
-            (video_channel,),
-        ).fetchall()
+        with contextlib.suppress(TypeError):
+            filtered_videos = self.cursor.execute(
+                """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
+            FROM videos_table vt WHERE vt.video_channel=?""",
+                (video_channel,),
+            ).fetchall()
+
+            return self._filtered_videos(filtered_videos)
+
+    def _filtered_videos(self, filtered_videos):
+        """Return the filtered videos by category or channel"""
+
+        with contextlib.suppress(TypeError):
+            if filtered_videos:
+                videos = []
+
+                for row in filtered_videos:
+                    video_id, title, link, channel = row
+                    videos.append(
+                        {
+                            "video_id": video_id,
+                            "title": title,
+                            "link": link,
+                            "channel": channel,
+                        }
+                    )
+                return videos
 
     def videos_table_structure(self) -> str:
         """Create the videos table structure"""
@@ -278,9 +315,9 @@ if __name__ == "__main__":
     db = MyDatabase()
 
     # insert a video with categories
-    db.insert_video(
-        "Title 1", "http://www.example1.com", "Channel 1", ["Python", "Awk"]
-    )
+    # db.insert_video(
+    #     "Title 1", "http://www.example1.com", "Channel 1", ["Python", "Awk"]
+    # )
     # assert len(db.get_videos()) == 1
     # assert db.get_video_categories(1) == ["Python", "Awk"]
 
