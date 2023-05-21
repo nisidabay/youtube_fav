@@ -6,15 +6,19 @@ import sqlite3
 class MyDatabase:
     """Manage the Database for the application"""
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Initialize connection, cursor and create tables"""
+
         self.conn = sqlite3.connect("videos.db")
         self.cursor = self.conn.cursor()
         self.create_tables()
+
         # -- Insert initial categories
         self._insert_categories()
 
-    def create_tables(self):
+    def create_tables(self) -> None:
         """Create Database Tables"""
+
         self.cursor.execute(self.videos_table_structure())
         self.cursor.execute(self.categories_table_structure())
         self.cursor.execute(self.video_categories_table_structure())
@@ -34,16 +38,18 @@ class MyDatabase:
             "Rust",
             "Sed",
             "Tkinter",
+            "Vim",
         ]
         with contextlib.suppress(sqlite3.IntegrityError):
             for category in _initial_categories:
                 self.cursor.execute(
-                    "INSERT INTO categories_table (category_name) VALUES (?)",
+                    "INSERT OR IGNORE INTO categories_table (category_name) VALUES (?)",
                     (category,),
                 )
 
     def _show_categories(self) -> list:
         """Show all the categories"""
+
         categories = self.cursor.execute(
             "SELECT DISTINCT category_name FROM categories_table"
         ).fetchall()
@@ -62,7 +68,7 @@ class MyDatabase:
     def insert_video(
         self, title: str, link: str, channel: str, categories: list
     ) -> None:
-        """insert records into videos_table"""
+        """Insert records into videos_table"""
 
         self.cursor.execute(
             "INSERT INTO videos_table (video_title, video_link, video_channel) VALUES (?, ?, ?)",
@@ -114,7 +120,9 @@ class MyDatabase:
     def update_video(
         self, video_id, title=None, link=None, channel=None, categories=None
     ) -> None:
-        """Update the videos_table"""
+        """Update the tables after modifications"""
+
+        # -- VIDEOS_TABLE
         if title is not None:
             self.cursor.execute(
                 "UPDATE videos_table SET video_title=? WHERE video_id=?",
@@ -131,45 +139,61 @@ class MyDatabase:
                 (channel, video_id),
             )
 
-        # -- Update video_categories_table and categories_table
         if categories is not None:
-            # -- Get the current category_ids associated with the video
-            current_category_ids = self.cursor.execute(
-                "SELECT category_id FROM video_categories_table WHERE video_id=?",
-                (video_id,),
-            ).fetchone()
-            # FIX: RETURN ONE RECORD NOT A LIST
-            # current_category_ids = [row[0] for row in self.cursor.fetchall()]
+            self._update_categories(video_id, categories)
 
-            # -- Get the category if it has changed or it is new
-            new_category_ids = []
-            for category in categories:
+    def _update_categories(self, video_id, categories) -> None:
+        """Update or insert new categories in the modified videos"""
+
+        # VIDEO_CATEGORIES_TABLE. MANAGE FOREIGN KEYS
+        # -- Get the current category_id associated with the video
+        old_category_id = self.cursor.execute(
+            "SELECT category_id FROM video_categories_table WHERE video_id=?",
+            (video_id,),
+        ).fetchone()[0]
+
+        # -- Check if the new category exists already
+        check_new_category = self.cursor.execute(
+            "SELECT category_id FROM categories_table WHERE category_name=?",
+            (categories[0],),
+        ).fetchone()
+
+        get_all_categories = self.cursor.execute(
+            "SELECT category_id FROM categories_table",
+        ).fetchall()
+
+        if check_new_category in get_all_categories:
+            # DEBUG: DELETE IN PRODUCTION
+            print(f"new_category: {check_new_category}")
+            print(f"current_video_category_id: {old_category_id}")
+
+            # -- The category exists so it must be an update
+            self.cursor.execute(
+                "UPDATE video_categories_table SET video_id=?, category_id=? WHERE video_id=? AND category_id=?",
+                (video_id, check_new_category[0], video_id, old_category_id),
+            )
+            # DEBUG: DELETE IN PRODUCTION
+            print(f"Updated category: {check_new_category}")
+
+        else:
+            # -- The category does not exists, Insert in the categories_table
+            # and update the video_categories_table
+            self.cursor.execute(
+                "INSERT OR IGNORE INTO categories_table (category_name) VALUES (?)",
+                (categories[0],),
+            )
+            self.cursor.execute(
+                "SELECT category_id FROM categories_table WHERE category_name=?",
+                (categories[0],),
+            )
+            if category_id := self.cursor.fetchone()[0]:
+                # DEBUG: DELETE IN PRODUCTION
+                print(f"Inserted new category: {category_id}")
+
                 self.cursor.execute(
-                    "INSERT OR IGNORE INTO categories_table (category_name) VALUES (?)",
-                    (category,),
+                    "UPDATE video_categories_table SET video_id=?, category_id=? WHERE video_id=? AND category_id=?",
+                    (video_id, category_id, video_id, old_category_id),
                 )
-                self.cursor.execute(
-                    "SELECT category_id FROM categories_table WHERE category_name=?",
-                    (category,),
-                )
-                category_id = self.cursor.fetchone()[0]
-                new_category_ids.append(category_id)
-
-            # -- Category has changed and is not part of the categories
-            for category_id in current_category_ids:
-                if category_id not in new_category_ids:
-                    self.cursor.execute(
-                        "DELETE FROM video_categories_table WHERE video_id=? AND category_id=?",
-                        (video_id, category_id),
-                    )
-
-            # -- Insert new category
-            for category_id in new_category_ids:
-                if category_id not in current_category_ids:
-                    self.cursor.execute(
-                        "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
-                        (video_id, category_id),
-                    )
 
         self.conn.commit()
 
@@ -313,7 +337,10 @@ class MyDatabase:
 
 if __name__ == "__main__":
     db = MyDatabase()
-
+    new_categories = db._insert_categories()
+    print(new_categories)
+    show_categories = db._show_categories()
+    print(show_categories)
     # insert a video with categories
     # db.insert_video(
     #     "Title 1", "http://www.example1.com", "Channel 1", ["Python", "Awk"]
