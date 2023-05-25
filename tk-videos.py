@@ -1,4 +1,4 @@
-#!/usr/local/bin/python3
+#!/home/nisidabay/.pyenv/shims/python3
 # type: ignore
 # A GUI application to manage Youtube videos
 # Author: nisidabay
@@ -7,21 +7,30 @@ import subprocess
 import tkinter as tk
 import threading
 import ttkbootstrap as ttk
+from ttkbootstrap.tooltip import ToolTip
 from tkinter import messagebox
 from chatty_crud import MyDatabase
 from modify_videos import ModifyVideos
 from filter_videos import FilterVideos
 from add_videos import AddVideos
 from mail_video import MailVideo
+from player import VideoPlayer
 
 
 class Application(ttk.Window):
-    """A GUI application to manage Youtube videos"""
+    """
+    A GUI application for managing YouTube videos. It provides functionalities
+    to add, modify, delete, filter, and preview videos, and also send video links
+    via mail. The data is stored and managed using a database.
+    """
 
     def __init__(self) -> None:
-        """Initialize the Application object"""
+        """
+        Initializes the application, including setting up the database and creating
+        the widgets for the GUI.
+        """
 
-        super().__init__(themename="superhero")
+        super().__init__(themename="lumen")
         self.title("Youtube videos management")
         self.geometry("1000x600")
 
@@ -34,9 +43,9 @@ class Application(ttk.Window):
 
     def create_widgets(self) -> None:
         """
-        Create the widgets for the GUI
+        Creates and packs all the widgets (frames, buttons, treeview etc.) for
+        the GUI.
         """
-
         # -- frames
         buttons_frame = ttk.Frame(self)
         buttons_frame.pack(side=tk.LEFT, padx=10, fill=tk.Y)
@@ -45,20 +54,21 @@ class Application(ttk.Window):
 
         # -- Treeview
         # -- Font for the columns
-        self.style.configure("Treeview", font=("Arial", 14))
+        self.style.configure("Treeview", font=("Arial", 12))
 
         self.treeview = ttk.Treeview(
             main_frame,
             columns=("video_id", "video_title", "video_link", "video_channel"),
             show="headings",
-            bootstyle="info",
+            bootstyle="primary",
+            padding=(0, 8),
         )
 
-        self.treeview.heading("#0", text="Root", anchor=tk.W)
+        self.treeview.heading("#0", text="", anchor=tk.W)
         self.treeview.heading("video_id", text="Video", anchor=tk.W)
         self.treeview.heading("video_title", text="Title", anchor=tk.W)
-        self.treeview.heading("video_link", text="Link", anchor=tk.W)
-        self.treeview.heading("video_channel", text="Channel", anchor=tk.W)
+        self.treeview.heading("video_link", text="Youtube Link", anchor=tk.W)
+        self.treeview.heading("video_channel", text="Youtube Channel", anchor=tk.W)
 
         # -- Configure the behaviour of the columns. This is nor really
         #    necessary for the treeview to work
@@ -85,6 +95,11 @@ class Application(ttk.Window):
             command=lambda: threading.Thread(target=self.add_videos()).start(),
         )
         self.add_button.pack(pady=10)
+        ToolTip(
+            self.add_button,
+            text="Add new video to the database",
+            bootstyle="danger",
+        )
 
         self.modify_button = ttk.Button(
             buttons_frame,
@@ -93,6 +108,7 @@ class Application(ttk.Window):
             command=self.modify_selected_video,
         )
         self.modify_button.pack(pady=10)
+        ToolTip(self.modify_button, text="Modify selected video", bootstyle="danger")
 
         self.delete_button = ttk.Button(
             buttons_frame,
@@ -101,6 +117,11 @@ class Application(ttk.Window):
             command=self.delete_record,
         )
         self.delete_button.pack(pady=10)
+        ToolTip(
+            self.delete_button,
+            text="Delete selected videos",
+            bootstyle="danger",
+        )
 
         self.read_button = ttk.Button(
             buttons_frame,
@@ -109,11 +130,21 @@ class Application(ttk.Window):
             command=self.read_data,
         )
         self.read_button.pack(pady=10)
+        ToolTip(
+            self.read_button,
+            text="Update the window",
+            bootstyle="danger",
+        )
 
         self.filter_button = ttk.Button(
             buttons_frame, text="Filter videos", width=12, command=self.filter_videos
         )
         self.filter_button.pack(pady=10)
+        ToolTip(
+            self.filter_button,
+            text="Search by filter",
+            bootstyle="danger",
+        )
 
         # -- Separator
         self.separator = ttk.Separator(buttons_frame)
@@ -126,6 +157,11 @@ class Application(ttk.Window):
             command=self.preview_video,
         )
         self.preview_button.pack(pady=10)
+        ToolTip(
+            self.preview_button,
+            text="Watch video in the browser",
+            bootstyle="danger",
+        )
 
         self.mail_button = ttk.Button(
             buttons_frame,
@@ -134,6 +170,11 @@ class Application(ttk.Window):
             command=self.mail_video,
         )
         self.mail_button.pack(pady=10)
+        ToolTip(
+            self.mail_button,
+            text="Mail the selected video",
+            bootstyle="danger",
+        )
 
         # -- Separator
         self.separator = ttk.Separator(buttons_frame)
@@ -143,14 +184,22 @@ class Application(ttk.Window):
             buttons_frame, text="Exit", width=12, command=self.quit
         )
         self.exit_button.pack(pady=10)
+        ToolTip(
+            self.exit_button,
+            text="Exit the application",
+            bootstyle="danger",
+        )
 
         # -- Refresh the data to display
         self.read_data()
 
     def read_data(self, query: str = "all", query_arg: str = "") -> None:
         """
-        Read data from the database tables based on the query_arg
-        and update the treeview to display the data.
+        Fetches data from the database based on the provided query arguments and updates the treeview to display the data.
+
+        Args:
+            query (str, optional): Determines the type of database query to perform. Default is 'all'.
+            query_arg (str, optional): Argument for the database query if required. Default is an empty string.
         """
 
         if query == "all":
@@ -161,7 +210,7 @@ class Application(ttk.Window):
             self.query_videos = self.db.filter_videos_by_channel(query_arg)
         else:
             messagebox.showwarning(
-                title="No records", message="Database contains no records"
+                title="No records", message="Database contains no videos."
             )
             return
 
@@ -187,43 +236,46 @@ class Application(ttk.Window):
                 )
         else:
             messagebox.showwarning(
-                title="Filter warning", message="No videos maching the criteria"
+                title="Filter warning", message="No videos matching the criteria."
             )
 
-    def add_videos(self):
+    def add_videos(self) -> None:
         """
         Show a dialog box to insert videos
         """
         AddVideos(master=self)
 
-    def delete_record(self):
-        """
-        Delete the selected record in the treeview and from the database.
-        """
+    def delete_record(self) -> None:
+        """Delete the selected videos from the database"""
 
-        if selected_item := self.treeview.selection():
-            video_id = self.treeview.item(
-                selected_item,
-            )[
-                "values"
-            ][0]
-        else:
+        selected_videos = self.treeview.selection()
+        num_videos_to_delete = len(selected_videos)
+
+        if num_videos_to_delete < 1:
             messagebox.showwarning(
                 title="No video selected",
-                message="Please select a video to delete.",
+                message="Please select the range of videos to delete.",
             )
             return
 
-        if messagebox.askyesno(
-            title="Delete record?", message="Do you want to delete the video?"
+        video_plural = "videos" if num_videos_to_delete > 1 else "video"
+
+        if not messagebox.askyesno(
+            title="Delete video?",
+            message=f"Do you want to delete {num_videos_to_delete} {video_plural}?",
         ):
-            self.db.delete_video(video_id)
-            self.treeview.delete(selected_item)
-            self.read_data()
-        else:
             return
 
-    def modify_selected_video(self):
+        videos_to_delete = [
+            self.treeview.item(video)["values"][0] for video in selected_videos
+        ]
+
+        for video in videos_to_delete:
+            self.db.delete_video(video)
+
+        self.read_data()
+
+    def modify_selected_video(self) -> None:
         """
         Modify the selected video in the treeview.
         """
@@ -235,11 +287,11 @@ class Application(ttk.Window):
             self._modify_video(video_data)
         else:
             messagebox.showwarning(
-                title="No selection", message="Please select a record to modify"
+                title="No video selected", message="Please select a video to modify."
             )
             return
 
-    def _modify_video(self, video_data: list):
+    def _modify_video(self, video_data: list) -> None:
         """
         Create a simple dialog box to prompt the user to modify an existing video.
 
@@ -256,40 +308,45 @@ class Application(ttk.Window):
         FilterVideos(self)
 
     def preview_video(self):
-        """Show video in mpv video player"""
+        """Show video in the webbrowser"""
 
         if selected_item := self.treeview.selection():
             video_link = self._get_video_link(selected_item)
         else:
             messagebox.showwarning(
-                title="No selection", message="Please select a record to modify"
+                title="No selection", message="Please select a video to watch."
             )
             return
 
+        vp = VideoPlayer()
         try:
-            # Start the subprocess in a new thread
-            threading.Thread(
-                target=subprocess.Popen, args=(["mpv", video_link],)
-            ).start()
+            threading.Thread(target=vp.preview_browser(video_link)).start()
         except (IndexError, subprocess.SubprocessError):
             messagebox.showerror("Error", "Failed to preview video")
 
-    def mail_video(self):
+    def mail_video(self) -> None:
         """Mail the video link"""
 
         if selected_item := self.treeview.selection():
             video_link = self._get_video_link(selected_item)
         else:
             messagebox.showwarning(
-                title="No selection", message="Please select a record to mail"
+                title="No video selected", message="Please select a video to e-mail."
             )
             return
 
         MailVideo(self, video_link)
 
     def _get_video_link(self, selected_item: tuple) -> str:
-        """Return the video link"""
+        """
+        Retrieves the YouTube link of a selected video.
 
+        Args:
+            selected_item (tuple): The selected video item in the treeview.
+
+        Returns:
+            str: The YouTube link of the selected video.
+        """
         video_id = self.treeview.item(selected_item, "values")[0]
         video_data = self.db.get_videos(video_id)
         self.video_link = video_data[0]["link"]
@@ -297,8 +354,17 @@ class Application(ttk.Window):
         return self.video_link
 
     def center_window(self, width, height) -> str:
-        """Center the window on the screen"""
+        """
+        Centers the application window on the screen.
 
+        Args:
+            width (int): The width of the window.
+            height (int): The height of the window.
+
+        Returns:
+            str: The geometry string representing the desired window size and
+            position.
+        """
         screen_width = self.winfo_screenwidth()
         screen_height = self.winfo_screenheight()
         xpos = screen_width // 2 - width // 2
