@@ -4,12 +4,34 @@ import ttkbootstrap as ttk
 
 
 class FilterVideos:
-    """Class to filter videos based on selected criteria"""
+
+    """
+    A dialog box allowing users to filter videos by category or channel.
+
+    This class creates a tkinter dialog box where users can select either 'category' or 'channel' as the
+    filter type using radio buttons. The 'category' and 'channel' options for the filter value are populated
+    from the 'categories_table' and 'videos_table' in the database, respectively. When the user clicks the
+    "Select" button, the main application's treeview is updated to display only videos that match the selected
+    filter. The dialog box can be closed without applying a filter by clicking the "Close" button.
+
+    Attributes:
+        master: The parent tkinter widget.
+        filter_dialog: The tkinter dialog box for selecting the filter.
+        category_var: The tkinter StringVar storing the selected category filter value.
+        channel_var: The tkinter StringVar storing the selected channel filter value.
+        radios_var: The tkinter IntVar shared among the radio buttons.
+
+    Methods:
+        create_widgets: Creates the tkinter widgets for the dialog box.
+        selection: Applies the selected filter and updates the main application's treeview.
+        close: Closes the dialog box.
+        enable_combobox: Enables the combobox corresponding to the selected filter type and disables the other.
+    """
 
     def __init__(self, master):
         """
-        self: Instance variable
-        master: main Application
+        self: Instance variable.
+        master: The parent tkinter widget.
         """
 
         self.master = master
@@ -30,12 +52,13 @@ class FilterVideos:
         categories = self.master.db._show_categories()
         channels = self.master.db._show_channels()
 
-        # -- tk variables
+        # -- tk variables. Store the values from the database
         self.category_var = tk.StringVar(value=categories[0])
         self.channel_var = tk.StringVar(value=channels[0])
 
         # -- tk variable shared among Radiobuttons
-        self.radios_var = tk.IntVar()
+        # -- self.radios_var enable by default
+        self.radios_var = tk.IntVar(value=1)
 
         # -- Radiobutton category
         self.rb_category = ttk.Radiobutton(
@@ -47,11 +70,11 @@ class FilterVideos:
         )
         self.rb_category.grid(row=0, column=0, sticky=tk.W, padx=10)
 
-        # -- Combobox category
+        # -- Combobox category. Enable by default
         self.cb_category = ttk.Combobox(
             self.filter_dialog,
             values=categories,
-            state="disabled",
+            state="normal",
             textvariable=self.category_var,
         )
         self.cb_category.grid(row=0, column=1, sticky=tk.E, padx=5, pady=15)
@@ -66,7 +89,7 @@ class FilterVideos:
         )
         self.rb_channel.grid(row=1, column=0, sticky=tk.W, padx=10)
 
-        # -- Combobox channel
+        # -- Combobox channel. Disabled by default
         self.cb_channel = ttk.Combobox(
             self.filter_dialog,
             values=channels,
@@ -81,14 +104,15 @@ class FilterVideos:
         )
         self.btn_select.grid(row=3, column=0, columnspan=1, padx=5, pady=15)
 
-        # -- Button cancel
-        self.btn_cancel = ttk.Button(
-            self.filter_dialog, text="Cancel", command=self.cancel
+        # -- Button close
+        self.btn_close = ttk.Button(
+            self.filter_dialog, text="Close", command=self.close
         )
-        self.btn_cancel.grid(row=3, column=1, padx=5, pady=15, sticky=tk.E)
+        self.btn_close.grid(row=3, column=1, padx=5, pady=15, sticky=tk.E)
 
     def selection(self) -> None:
-        """Show the videos by filter"""
+        """selection: Applies the selected filter and updates the main
+        application's treeview."""
 
         if self.radios_var.get() == 1:
             category = self.category_var.get()
@@ -97,16 +121,17 @@ class FilterVideos:
             channel = self.channel_var.get()
             self.master.read_data("channel", channel)
 
-    def cancel(self) -> None:
-        """Quit Toplevel"""
-        self.filter_dialog.destroy()
-
     def enable_combobox(self) -> None:
         """Switch between comboboxes"""
-
         if self.radios_var.get() == 1:
             self.cb_category.configure(state="normal")
+            self.category_var.get()
             self.cb_channel.configure(state="disabled")
         elif self.radios_var.get() == 2:
             self.cb_channel.configure(state="normal")
+            self.channel_var.get()
             self.cb_category.configure(state="disabled")
+
+    def close(self) -> None:
+        """Quit Toplevel"""
+        self.filter_dialog.destroy()
