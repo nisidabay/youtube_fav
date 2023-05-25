@@ -7,9 +7,10 @@ class ModifyVideos:
 
     def __init__(self, master, video_data: list) -> None:
         """
-        self: Instance variable
-        master: Main Application
-        video_data: List with the video data extracted from the dabase
+        Initialize the object
+        Args:
+            master: Main Application
+            video_data: List with the video data extracted from the dabase
         """
         self.master = master
 
@@ -69,9 +70,6 @@ class ModifyVideos:
         add_button = ttk.Button(
             self.dialog,
             text="Save changes",
-            style="Accent.TButton",
-            # command=lambda: threading.Thread(
-            #     target=self._get_new_values(video_data[0]["video_id"]).start()
             command=lambda: self._get_new_values(video_data[0]["video_id"]),
         )
 
@@ -82,7 +80,6 @@ class ModifyVideos:
         cancel_button = ttk.Button(
             self.dialog,
             text="Cancel",
-            style="Accent.TButton",
             command=self.dialog.destroy,
         )
         cancel_button.pack(
@@ -98,9 +95,6 @@ class ModifyVideos:
 
         Args:
             video_id (int): The ID of the video record to modify.
-
-        Returns:
-            None.
         """
         title = self.video_title.get()
         link = self.video_link.get()
