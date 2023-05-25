@@ -1,14 +1,40 @@
 # type: ignore
 import tkinter as tk
 import ttkbootstrap as ttk
+import threading
 
 
 class AddVideos:
-    """Create a dialog box to prompt the user for new videos data."""
+
+    """
+    A dialog box allowing users to add new videos to the database.
+
+    This class creates a tkinter dialog box where users can input details for a
+    new video to be added to the videos database. The required fields are title,
+    link, channel, and category of the video. The 'category' field is populated
+    with options from the 'categories_table' in the database. When the user
+    clicks the "Add video" button, the inputted details are validated to ensure
+    they are not empty. If valid, the new video is added to the 'videos_table'
+    in the database and the main application's treeview is updated with the new
+    video details. If any fields are empty, an error message is displayed and the
+    new video is not added to the database.
+
+    Attributes:
+        master: The parent tkinter widget.
+        dialog: The tkinter dialog box for inputting new video details.
+        video_title: The tkinter StringVar storing the inputted video title.
+        video_link: The tkinter StringVar storing the inputted video link.
+        video_channel: The tkinter StringVar storing the inputted video channel.
+        combo_var: The tkinter StringVar storing the selected video category.
+
+    Methods:
+        _add_video: Validates the inputted video details and adds the new video to the 'videos_table' in the
+                    database if all details are valid.
+    """
 
     def __init__(self, master):
         """
-        self: Instance variable
+        self: instance variable
         master: main Application
         """
         self.master = master
@@ -74,13 +100,13 @@ class AddVideos:
             pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
-        cancel_button = ttk.Button(
+        close_button = ttk.Button(
             self.dialog,
-            text="Cancel",
+            text="Close",
             style="Accent.TButton",
             command=self.dialog.destroy,
         )
-        cancel_button.pack(
+        close_button.pack(
             padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
@@ -90,8 +116,8 @@ class AddVideos:
         self.master.wait_window(self.dialog)
 
     def _add_video(self) -> None:
-        """
-        Add the new video to the videos table in the database and update the treeview to display the new data.
+        """Validates the inputted video details and adds the new video to the
+        'videos_table' in the database if all details are valid.
         """
 
         _validate_fields = [
@@ -116,7 +142,7 @@ class AddVideos:
             self.combo_var.get().split(),
         )
 
-        # -- Refresh data to display in the Treeview
+        # -- Refresh the new video information in the Treeview
         self.master.read_data()
 
         # Close dialog
