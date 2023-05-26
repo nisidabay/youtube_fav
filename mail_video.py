@@ -6,7 +6,24 @@ import subprocess
 
 
 class MailVideo:
+
+    """
+    A class that encapsulates the functionality to mail a YouTube video link.
+
+    The GUI is a Tkinter Toplevel window which takes user inputs for a subject and an email address.
+    When the Send button is clicked, a bash script is called with the video link, subject, and email
+    address as arguments, sending the email in a separate thread. The window is destroyed when the
+    Cancel button is clicked or after a successful email is sent.
+    """
+
     def __init__(self, master, video_link: str):
+        """
+        Initializes a new instance of the MailVideo class.
+
+        Args:
+            master: The parent window.
+            video_link (str): The YouTube link of the video to mail.
+        """
         self.master = master
         self.video_link = video_link
 
@@ -49,8 +66,16 @@ class MailVideo:
         self.master.wait_window(self.mail_window)
 
     def send_email(self) -> None:
-        """Send email with video link"""
+        """
+        Sends the email with the video link.
 
+        the subject and email address are retrieved from the entry fields in the toplevel window. if
+        either field is empty, a warning message is shown.
+
+        this method runs the bash script that sends the email with the video link, subject, and email
+        address as arguments. if the email is successfully sent, an information message is displayed
+        and the toplevel window is destroyed.
+        """
         # Retrieve the subject and email address from the entries in the Toplevel window
         subject = self.subject_entry.get()
         mail = self.email_entry.get()
@@ -61,9 +86,10 @@ class MailVideo:
             )
             return
 
-        # -- Call the Bash script with the video link, subject, and email address as arguments in a separate thread
         def _send_email():
-            """Run the bash script to mail the video"""
+            """
+            Call the Bash script with the video link, subject, and email address as arguments in a separate thread
+            """
             try:
                 command = ["bash", "mail.sh", self.video_link, subject, mail]
                 is_mail_sent = subprocess.run(command, stdout=subprocess.PIPE)
