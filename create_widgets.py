@@ -241,7 +241,7 @@ class MakeGui(ttk.Window):
     def show_popup_menu(self, event) -> None:
         """Create a context menu"""
 
-        self._menu = ttk.Menu(self, tearoff=0)
+        self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(label="Add video", command=self.add_videos)
         self._menu.add_command(label="Modify video", command=self.modify_selected_video)
         self._menu.add_command(label="Delete video", command=self.delete_video)
@@ -380,3 +380,7 @@ class MakeGui(ttk.Window):
         ypos = screen_height // 2 - height // 2
 
         return f"{width}x{height}+{xpos}+{ypos}"
+
+
+if __name__ == "__main__":
+    MakeGui()
