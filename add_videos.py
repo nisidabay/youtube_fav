@@ -1,5 +1,6 @@
 # type: ignore
 import tkinter as tk
+from tkinter import messagebox
 import ttkbootstrap as ttk
 import threading
 
@@ -124,14 +125,15 @@ class AddVideos:
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
-            self.combo_var.get()[0],
+            self.combo_var.get(),
         ]
 
         for validate in _validate_fields:
-            if validate == "":
+            if validate == "" or not instance(validate, str):
                 messagebox.showerror(
                     title="Empty fields", message="Empty fields not allowed"
                 )
+
                 return
 
         # -- Query to insert videos
@@ -139,7 +141,7 @@ class AddVideos:
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
-            self.combo_var.get().split(),
+            self.combo_var.get(),
         )
 
         # -- Refresh the new video information in the Treeview
