@@ -57,13 +57,18 @@ class MyDatabase:
             "Awk",
             "Bash",
             "C",
+            "Django",
+            "Flask",
             "Git",
             "Go",
             "IA",
+            "Numpy",
+            "Pandas",
             "Python",
             "Ruby",
             "Rust",
             "SQL",
+            "Scrapy",
             "Sed",
             "Tkinter",
             "Vim",
@@ -268,14 +273,17 @@ class MyDatabase:
                 (video_id,),
             )
             old_category_id_row = self.cursor.fetchone()
+
             old_category_id = (
                 old_category_id_row[0] if old_category_id_row is not None else None
             )
 
             # -- Check if the new category already exists
+            # TRYING  TO FIX SINGLE CHARACTERS CATEGORY
             self.cursor.execute(
                 "SELECT category_id FROM categories_table WHERE category_name=?",
-                (categories[0],),
+                # (categories[0],),
+                (categories,),
             )
             new_category_row = self.cursor.fetchone()
             new_category_id = (
@@ -283,7 +291,7 @@ class MyDatabase:
             )
 
             if new_category_id is not None:
-                # -- The category already exists, so we update the video's category if necessary
+                # -- The new_category already exists, so we update the video's category if necessary
                 if old_category_id is not None and old_category_id != new_category_id:
                     self.cursor.execute(
                         "UPDATE video_categories_table SET category_id=? WHERE video_id=? AND category_id=?",
@@ -296,10 +304,12 @@ class MyDatabase:
                     )
 
             else:
-                # The category does not exist, so we insert it in the 'categories_table' and update the video's category
+                # --The new_category does not exist, so we insert it in the 'categories_table' and update the video's category
+                # TRYING TO FIX SINGLE CHARACTERS CATEGORY
                 self.cursor.execute(
                     "INSERT INTO categories_table (category_name) VALUES (?)",
-                    (categories[0],),
+                    # (categories[0],),
+                    (categories,),
                 )
                 new_category_id = self.cursor.lastrowid
 
