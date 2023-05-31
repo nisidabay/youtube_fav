@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, Menu
 import ttkbootstrap as ttk
 import threading
+import contextlib
 
 
 class AddVideos:
@@ -213,8 +214,7 @@ class AddVideos:
         """
         Pastes the clipboard content at the cursor position in the widget.
         """
-        # Get the clipboard content
-        clipboard_text = self.master.clipboard_get()
-
-        # Insert the clipboard content at the current cursor position
-        self.widget.insert("insert", clipboard_text)
+        with contextlib.suppress(tk.TclError):
+            if clipboard_text := self.master.clipboard_get():
+                # Insert the clipboard content at the current cursor position
+                self.widget.insert("insert", clipboard_text)

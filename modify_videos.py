@@ -1,6 +1,7 @@
 import tkinter as tk
 import ttkbootstrap as ttk
 from tkinter import Menu
+import contextlib
 
 
 class ModifyVideos:
@@ -185,8 +186,7 @@ class ModifyVideos:
         """
         Pastes the clipboard content at the cursor position in the widget.
         """
-        # Get the clipboard content
-        clipboard_text = self.master.clipboard_get()
-
-        # Insert the clipboard content at the current cursor position
-        self.widget.insert("insert", clipboard_text)
+        with contextlib.suppress(tk.TclError):
+            if clipboard_text := self.master.clipboard_get():
+                # Insert the clipboard content at the currentcursor position
+                self.widget.insert("insert", clipboard_text)
