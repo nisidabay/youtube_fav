@@ -10,7 +10,7 @@ class ModifyVideos:
         Initialize the object
         Args:
             master: Main Application
-            video_data: List with the video data extracted from the dabase
+            video_data: List with the video data extracted from the Treeview
         """
         self.master = master
 
@@ -99,7 +99,7 @@ class ModifyVideos:
         title = self.video_title.get()
         link = self.video_link.get()
         channel = self.video_channel.get()
-        category = self.combo_var.get().split()
+        category = self.combo_var.get()
 
         self.master.db.update_video(video_id, title, link, channel, category)
         self.master.read_data(query="all")
