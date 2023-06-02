@@ -1,9 +1,6 @@
-# type: ignore
-
 import tkinter as tk
 from tkinter import messagebox, Menu
 import ttkbootstrap as ttk
-import threading
 import contextlib
 
 
@@ -11,23 +8,13 @@ class AddVideos:
     """
     A dialog box allowing users to add new videos to the database.
 
-    This class creates a tkinter dialog box where users can input details for a
-    new video to be added to the videos database. The required fields are title,
-    link, channel, and category of the video. The 'category' field is populated
-    with options from the 'categories_table' in the database. When the user
-    clicks the "Add video" button, the inputted details are validated to ensure
-    they are not empty. If valid, the new video is added to the 'videos_table'
-    in the database and the main application's treeview is updated with the new
-    video details. If any fields are empty, an error message is displayed and the
-    new video is not added to the database.
-
     Attributes:
-        master: The parent tkinter widget.
+        master: The parent tkinter widget from create_widgets.py
         dialog: The tkinter dialog box for inputting new video details.
         video_title: The tkinter StringVar storing the inputted video title.
         video_link: The tkinter StringVar storing the inputted video link.
         video_channel: The tkinter StringVar storing the inputted video channel.
-        combo_var: The tkinter StringVar storing the selected video category.
+        category_var: The tkinter StringVar storing the selected video category.
 
     Methods:
         __init__: Initializes the AddVideos dialog box.
@@ -40,71 +27,74 @@ class AddVideos:
         paste: Pastes the clipboard content at the cursor position in the widget.
     """
 
-    def __init__(self, master):
+    def __init__(self, master) -> None:
         """
         Initializes the AddVideos dialog box.
 
         Args:
-            master: The parent tkinter widget.
+            master: The parent tkinter widget from create_widgets.py
         """
         self.master = master
 
-        # Toplevel
+        # --Toplevel
         self.dialog = tk.Toplevel(self.master)
         self.dialog.title("Add Video")
         self.dialog.geometry(self.master.center_window(550, 350))
         self.dialog.resizable(False, False)
 
-        # video_title Label
+        # --video_title Label
         self.video_title = ttk.Label(self.dialog, text="Title")
         self.video_title.pack(pady=5)
 
-        # video_title Entry
+        # --video_title Entry
         self.video_title_var = tk.StringVar()
         self.video_title_entry = ttk.Entry(
             self.dialog, width=60, textvariable=self.video_title_var
         )
         self.video_title_entry.pack()
 
-        # video_link Label
+        # --video_link Label
         video_link = ttk.Label(self.dialog, text="Link")
         video_link.pack(pady=5)
 
-        # video_link Entry
+        # --video_link Entry
         self.video_link_var = tk.StringVar()
         self.video_link_entry = ttk.Entry(
             self.dialog, width=60, textvariable=self.video_link_var
         )
         self.video_link_entry.pack()
 
-        # video_channel Label
+        # --video_channel Label
         video_channel_label = ttk.Label(self.dialog, text="Channel")
         video_channel_label.pack(pady=5)
 
-        # video_channel Entry
+        # --video_channel Entry
         self.video_channel_var = tk.StringVar()
         self.video_channel_entry = ttk.Entry(
             self.dialog, width=30, textvariable=self.video_channel_var
         )
         self.video_channel_entry.pack()
 
-        # video_categories_label Label
+        # --video_categories_label Label
         video_categories_label = ttk.Label(self.dialog, text="Category")
         video_categories_label.pack(pady=5)
 
-        # Combobox
-        items = self.master.db._show_categories()
-        self.combo_var = tk.StringVar(value=items[0])
-        self.video_categories = ttk.Combobox(
-            self.dialog, textvariable=self.combo_var, values=items
-        )
-        self.video_categories.pack(pady=5)
+        # --video_categories Combobox
+        categories = self.master.db._show_categories()
+        self.category_var = tk.StringVar(value=categories[0])
 
+        self.cb_video_categories = ttk.Combobox(
+            self.dialog, textvariable=self.category_var, values=categories
+        )
+        self.cb_video_categories.pack(pady=5)
+        # DEBUG
+        # messagebox.showinfo(
+        #     "", message=f"add_videos getting categories:{self.category_var.get()}"
+        # )
         add_button = ttk.Button(
             self.dialog,
             text="Add video",
-            style="Accent.TButton",
-            command=lambda: threading.Thread(target=self._add_video).start(),
+            command=self._add_video,
         )
         add_button.pack(
             pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
@@ -113,7 +103,6 @@ class AddVideos:
         close_button = ttk.Button(
             self.dialog,
             text="Close",
-            style="Accent.TButton",
             command=self.dialog.destroy,
         )
         close_button.pack(
@@ -137,9 +126,10 @@ class AddVideos:
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
-            self.combo_var.get(),
+            self.category_var.get(),
         ]
-
+        # DEBUG
+        # messagebox.showinfo("", message=f"add video:{self.category_var.get()}")
         for validate in _validate_fields:
             if validate == "" or not isinstance(validate, str):
                 messagebox.showerror(
@@ -147,16 +137,18 @@ class AddVideos:
                 )
                 return
 
-        # Query to insert videos
-        self.query_insert_video = self.master.db.insert_video(
+        # Insert videos
+        self.master.db.insert_video(
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
-            self.combo_var.get(),
+            self.category_var.get(),
         )
+        # DEBUG
+        # messagebox.showinfo("", message=f"inserted video:{self.category_var.get()}")
 
         # Refresh the new video information in the Treeview
-        self.master.read_data()
+        self.master.read_data(query="all")
 
         # Close dialog
         self.dialog.destroy()
@@ -216,5 +208,7 @@ class AddVideos:
         """
         with contextlib.suppress(tk.TclError):
             if clipboard_text := self.master.clipboard_get():
+                # Delete the selected text
+                self.widget.delete("sel.first", "sel.last")
                 # Insert the clipboard content at the current cursor position
                 self.widget.insert("insert", clipboard_text)

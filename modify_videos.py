@@ -5,15 +5,11 @@ import contextlib
 
 
 class ModifyVideos:
-    """Class to modify videos.
-
-    This class creates a tkinter dialog box where users can modify existing video
-    details. The dialog box displays the current details of the video, including
-    title, link, channel, and category. Users can edit these details and save the
-    changes to update the video record in the database.
+    """
+    A dialog box allowing users to modify videos in the database.
 
     Attributes:
-        master: The parent tkinter widget.
+        master: The parent tkinter widget from create_widgets.
         dialog: The tkinter dialog box for modifying video details.
         video_title_label: The label widget displaying the title label.
         video_title: The tkinter StringVar storing the video title.
@@ -24,7 +20,7 @@ class ModifyVideos:
         video_channel_entry: The entry widget for editing the video channel.
         video_categories_label: The label widget displaying the category label.
         video_categories: The combobox widget for selecting the video category.
-        combo_var: The tkinter StringVar storing the selected video category.
+        cb_video_categories: The tkinter StringVar storing the selected video category.
 
     Methods:
         __init__: Initializes the ModifyVideos dialog box.
@@ -42,19 +38,22 @@ class ModifyVideos:
         Initializes the ModifyVideos dialog box.
 
         Args:
-            master: The parent tkinter widget.
+            master: The parent tkinter widget from create_widgets.
             video_data: List with the video data extracted from the Treeview.
         """
         self.master = master
 
+        # -- Create dialog
         self.dialog = tk.Toplevel(self.master)
         self.dialog.title("Modify Video")
         self.dialog.geometry(self.master.center_window(550, 350))
         self.dialog.resizable(False, False)
 
+        # -- video_title Label
         self.video_title_label = ttk.Label(self.dialog, text="Title")
         self.video_title_label.pack(pady=5)
 
+        # -- video_title Entry
         self.video_title = tk.StringVar(value=video_data[0]["title"])
         self.video_title_entry = ttk.Entry(
             self.dialog, width=60, textvariable=self.video_title
@@ -62,34 +61,43 @@ class ModifyVideos:
         self.video_title_entry.pack()
         self.video_title_entry.focus_set()
 
+        # -- video_link Label
         video_link_label = ttk.Label(self.dialog, text="Link")
         video_link_label.pack(pady=5)
 
+        # --video_linkg Entry
         self.video_link = tk.StringVar(value=video_data[0]["link"])
         self.video_link_entry = ttk.Entry(
             self.dialog, width=60, textvariable=self.video_link
         )
         self.video_link_entry.pack()
 
+        # --video_channel_label
         video_channel_label = ttk.Label(self.dialog, text="Channel")
         video_channel_label.pack(pady=5)
 
+        # --video_chanell Entry
         self.video_channel = tk.StringVar(value=video_data[0]["channel"])
         self.video_channel_entry = ttk.Entry(
             self.dialog, width=30, textvariable=self.video_channel
         )
         self.video_channel_entry.pack()
 
+        # --video_categories Label
         video_categories_label = ttk.Label(self.dialog, text="Category")
         video_categories_label.pack(pady=5)
 
+        # --video_categories Combobox
         categories = self.master.db._show_categories()
-        self.combo_var = tk.StringVar(value=video_data[0]["categories"])
-        self.video_categories = ttk.Combobox(
-            self.dialog, textvariable=self.combo_var, values=categories
+        self.category_var = tk.StringVar(value=str(video_data[0]["categories"][0]))
+        self.cb_video_categories = ttk.Combobox(
+            self.dialog, textvariable=self.category_var, values=categories
         )
-        self.video_categories.pack(pady=5)
+        self.cb_video_categories.pack(pady=5)
 
+        # --add_button Button
+        # DEBUG
+        # messagebox.showinfo("", message=f"video_id={video_data[0]['video_id']}")
         add_button = ttk.Button(
             self.dialog,
             text="Save changes",
@@ -99,6 +107,7 @@ class ModifyVideos:
             pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
+        # --close_button Button
         close_button = ttk.Button(
             self.dialog,
             text="Cancel",
@@ -108,6 +117,7 @@ class ModifyVideos:
             padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
+        # Focus on firt entry field
         self.video_title_entry.focus_set()
 
         # Enable clipboard operations on Entry widgets
@@ -116,7 +126,7 @@ class ModifyVideos:
         # Wait until dialog is destroyed
         self.master.wait_window(self.dialog)
 
-    def _get_new_values(self, video_id) -> None:
+    def _get_new_values(self, video_id: int) -> None:
         """
         Modifies an existing video record in the database with the new data entered by the user.
 
@@ -126,8 +136,9 @@ class ModifyVideos:
         title = self.video_title.get()
         link = self.video_link.get()
         channel = self.video_channel.get()
-        category = self.combo_var.get()
-
+        category = self.category_var.get()
+        # DEBUG
+        # messagebox.showinfo("", message=f"modify: {category}")
         self.master.db.update_video(video_id, title, link, channel, category)
         self.master.read_data(query="all")
 
@@ -188,5 +199,7 @@ class ModifyVideos:
         """
         with contextlib.suppress(tk.TclError):
             if clipboard_text := self.master.clipboard_get():
+                # Delete the selected text
+                self.widget.delete("sel.first", "sel.last")
                 # Insert the clipboard content at the currentcursor position
                 self.widget.insert("insert", clipboard_text)
