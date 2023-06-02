@@ -8,14 +8,8 @@ class FilterVideos:
     """
     A dialog box allowing users to filter videos by category or channel.
 
-    This class creates a tkinter dialog box where users can select either 'category' or 'channel' as the
-    filter type using radio buttons. The 'category' and 'channel' options for the filter value are populated
-    from the 'categories_table' and 'videos_table' in the database, respectively. When the user clicks the
-    "Select" button, the main application's treeview is updated to display only videos that match the selected
-    filter. The dialog box can be closed without applying a filter by clicking the "Close" button.
-
     Attributes:
-        master: The parent tkinter widget.
+        master: The parent tkinter widget from create_widgets.py
         filter_dialog: The tkinter dialog box for selecting the filter.
         category_var: The tkinter StringVar storing the selected category filter value.
         channel_var: The tkinter StringVar storing the selected channel filter value.
@@ -28,10 +22,10 @@ class FilterVideos:
         enable_combobox: Enables the combobox corresponding to the selected filter type and disables the other.
     """
 
-    def __init__(self, master):
+    def __init__(self, master) -> None:
         """
         self: Instance variable.
-        master: The parent tkinter widget.
+        master: The parent tkinter widget from create_widgets.py
         """
 
         self.master = master
@@ -73,9 +67,9 @@ class FilterVideos:
         # -- Combobox category. Enable by default
         self.cb_category = ttk.Combobox(
             self.filter_dialog,
+            textvariable=self.category_var,
             values=categories,
             state="normal",
-            textvariable=self.category_var,
         )
         self.cb_category.grid(row=0, column=1, sticky=tk.E, padx=5, pady=15)
 
@@ -92,9 +86,9 @@ class FilterVideos:
         # -- Combobox channel. Disabled by default
         self.cb_channel = ttk.Combobox(
             self.filter_dialog,
+            textvariable=self.channel_var,
             values=channels,
             state="disabled",
-            textvariable=self.channel_var,
         )
         self.cb_channel.grid(row=1, column=1, sticky=tk.E, padx=5, pady=15)
 
@@ -111,8 +105,7 @@ class FilterVideos:
         self.btn_close.grid(row=3, column=1, padx=5, pady=15, sticky=tk.E)
 
     def selection(self) -> None:
-        """selection: Applies the selected filter and updates the main
-        application's treeview."""
+        """Applies the selected filter and updates the main application's treeview."""
 
         if self.radios_var.get() == 1:
             category = self.category_var.get()
