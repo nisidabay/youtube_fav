@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-# type: ignore
+#
 # A GUI application to manage Youtube videos
 # Author: nisidabay
 
@@ -15,6 +15,8 @@ from filter_videos import FilterVideos
 from add_videos import AddVideos
 from mail_video import MailVideo
 from player import VideoPlayer
+from pathlib import Path
+import os
 
 
 class MakeGui(ttk.Window):
@@ -31,6 +33,15 @@ class MakeGui(ttk.Window):
         super().__init__(themename="lumen")
         self.title("Youtube videos management")
         self.geometry("1000x600")
+
+        # --Get the path to the script
+        script_path = Path(__file__).resolve()
+
+        # --Get the parent directory of the script
+        script_directory = script_path.parent
+
+        # --Change the current working directory to script_directory
+        os.chdir(script_directory)
 
         # -- Manage the Database for the application
         self.db = MyDatabase()
