@@ -1,15 +1,14 @@
 #!/usr/bin/python3
-#
-# A GUI application to manage Youtube videos
 # Author: nisidabay
+# A GUI application to manage Youtube videos
 
 from create_widgets import MakeGui
 
 
 class Application:
     """
-    Application for managing YouTube videos. It provides functionalities
-    to add, modify, delete, filter, and preview videos, and also send video links
+    Class for managing YouTube videos. It provides functionalities to add,
+    modify, delete, filter, and preview videos, and also send video links
     via mail. The data is stored and managed using a database.
     """
 
@@ -19,7 +18,7 @@ class Application:
         """
 
         # -- Create the graphical display
-        self.gui = MakeGui()
+        MakeGui()
 
 
 if __name__ == "__main__":
