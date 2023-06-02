@@ -199,7 +199,5 @@ class ModifyVideos:
         """
         with contextlib.suppress(tk.TclError):
             if clipboard_text := self.master.clipboard_get():
-                # Delete the selected text
-                self.widget.delete("sel.first", "sel.last")
                 # Insert the clipboard content at the currentcursor position
                 self.widget.insert("insert", clipboard_text)
