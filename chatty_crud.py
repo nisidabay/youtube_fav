@@ -1,6 +1,7 @@
 # type: ignore
 import contextlib
 import sqlite3
+from tkinter import messagebox
 
 # from tkinter import messagebox
 
@@ -61,7 +62,9 @@ class MyDatabase:
             "Awk",
             "Bash",
             "C",
+            "Configuration",
             "Django",
+            "Dwm",
             "Flask",
             "Git",
             "Go",
@@ -196,10 +199,10 @@ class MyDatabase:
         Retrieve the ID of a category if it exists.
 
         Args:
-            category_name (str): The name of the category to be checked or added.
+            category_name (str): The name of the category to be checked.
 
         Returns:
-            int: The ID of the existing or newly added category.
+            int: The ID of the existing category.
         """
         self.cursor.execute(
             "SELECT category_id FROM categories_table WHERE category_name=?",
@@ -210,6 +213,26 @@ class MyDatabase:
         if category_id is not None:
             # -- Category already exists, get its category_id
             return category_id[0]
+
+    def get_video_title_by_category(self, category_name: str) -> list:
+        """
+        Retrieve the video_title by category.
+
+        Args:
+            category_name (str): The name of the category to be checked.
+
+        Returns:
+            list: List with video_titles matching the category_name.
+        """
+
+        self.cursor.execute(
+            "SELECT videos_table.video_title FROM videos_table "
+            "JOIN video_categories_table ON videos_table.video_id = video_categories_table.video_id "
+            "JOIN categories_table ON video_categories_table.category_id = categories_table.category_id "
+            "WHERE categories_table.category_name = ?",
+            (category_name,),
+        )
+        return self.cursor.fetchall()
 
     def update_video(
         self, video_id, title: str, link: str, channel: str, category: str
@@ -351,7 +374,7 @@ class MyDatabase:
             self.conn.rollback()
             print(f"An error occurred while deleting the video: {e}")
 
-    def delete_category(self, category_id: int) -> None:
+    def delete_category(self, category_id: int) -> bool:
         """
         Delete a category from both 'video_categories_table' and 'categories_table'.
 
@@ -368,25 +391,35 @@ class MyDatabase:
             is caught and logged, and the transaction is rolled back.
         """
         try:
-            # -- Start a transaction
-            self.conn.execute("BEGIN TRANSACTION;")
-
-            # -- Delete from video_categories_table
-            self.cursor.execute(
-                "DELETE FROM video_categories_table WHERE category_id=?", (category_id,)
-            )
-
-            # -- Delete from categories_table
-            self.cursor.execute(
-                "DELETE FROM categories_table WHERE category_id=?", (category_id,)
-            )
-
-            # -- Commit the transaction
-            self.conn.commit()
+            return self._delete_category(category_id)
         except sqlite3.Error as e:
             # -- Something went wrong, rollback the transaction
+            message.showerror(
+                message=f"An error occurred while deleting the category: {e}"
+            )
             self.conn.rollback()
             print(f"An error occurred while deleting the category: {e}")
+            return False
+
+    def _delete_category(self, category_id):
+        # -- Start a transaction
+        self.conn.execute("BEGIN TRANSACTION;")
+
+        # -- Delete from video_categories_table
+        self.cursor.execute(
+            "DELETE FROM video_categories_table WHERE category_id=?", (category_id,)
+        )
+        # -- Commit the transaction
+        self.conn.commit()
+
+        # -- Delete from categories_table
+        self.cursor.execute(
+            "DELETE FROM categories_table WHERE category_id=?", (category_id,)
+        )
+
+        # -- Commit the transaction
+        self.conn.commit()
+        return True
 
     def get_videos(self, video_id=None) -> list:
         """

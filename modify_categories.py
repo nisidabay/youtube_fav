@@ -12,23 +12,27 @@ class ModifyCategories:
             master: The parent tkinter widget from create_widgets.
         """
         self.master = master
-        self.categories = self.master.db._show_categories()
-        self.videos = self.master.db.filter_videos_by_category()
+        # self.categories = self.master.db._show_categories()
+        # self.videos = self.master.db.filter_videos_by_category()
 
         # -- Create dialog
         self.dialog = tk.Toplevel(self.master)
         self.dialog.title("Modify categories")
-        self.dialog.geometry(self.master.center_window(550, 350))
+        self.dialog.geometry(self.master.center_window(750, 350))
         self.dialog.resizable(False, False)
 
         self.create_widgets()
         self.loop_categories()
 
     def create_widgets(self) -> None:
-        self.tv = ttk.Treeview(self.dialog, columns=("Category"))
-        self.tv.heading("#0", text="Categories and Associated videos", anchor=tk.W)
-        self.tv.column("Category", width=50, minwidth=50, anchor=tk.W, stretch=False)
-        self.tv.pack(expand=True, fill=tk.BOTH)
+        self.treeview = ttk.Treeview(self.dialog, columns=("Category", "Video title"))
+        self.treeview.pack(expand=True, fill=tk.BOTH)
+
+        self.treeview.heading("#0", text="Categories", anchor=tk.W)
+        self.treeview.heading("#1", text="Video title", anchor=tk.W)
+        # self.treeview.column("Category", width=20, minwidth=20, anchor=tk.W, stretch=True)
+        self.treeview.column("Category", anchor=tk.W, stretch=True)
+        self.treeview.column("Video title", anchor=tk.W, stretch=True)
 
         add_button = ttk.Button(self.dialog, text="Add category")
         add_button.pack(
@@ -47,21 +51,23 @@ class ModifyCategories:
             padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
-    def _link_category_videos(self, parent=""):
-        videos = self.videos
-        for video in videos:
-            self.tv.insert(parent, "end", text=video[0])
+    def _link_category_videos(self, category: str, parent="") -> None:
+        print(f"category: {category}")
+        titles = self.master.db.get_video_title_by_category(category)
+        print(f"titles: {titles}")
+        for title in titles:
+            self.treeview.insert(parent, "end", values=(title))
 
-    # Insertar las categorías como nodos principales
     def loop_categories(self):
-        for category in self.categories:
-            item = self.tv.insert("", "end", text=category[0])
-            self._link_category_videos(item)
+        categories = self.master.db._show_categories()
+        for category in categories:
+            item = self.treeview.insert("", "end", text=category[0])
+            self._link_category_videos(category[0], item)
 
     def delete_category(self) -> None:
         """Delete the selected categories from the database"""
 
-        selected_categories = self.tv.selection()
+        selected_categories = self.treeview.selection()
         num_categories_to_delete = len(selected_categories)
 
         if num_categories_to_delete < 1:
@@ -80,10 +86,22 @@ class ModifyCategories:
             return
 
         categories_to_delete = [
-            self.tv.item(category)["values"][0] for category in selected_categories
+            self.treeview.item(category)["text"] for category in selected_categories
         ]
 
         for category in categories_to_delete:
-            self.master.get_category_id(category)
+            category_id = self.master.db.get_category_id(category)
+            if self.master.db.delete_category(category_id):
+                messagebox.showinfo(message=f"{category} deleted!")
 
-        # self.read_data()
+        self._update_treeview()
+
+    def _update_treeview(self) -> None:
+        """
+        Update the treeview to refresh the categories
+        """
+
+        # -- Delete fields from treeview
+        for child in self.treeview.get_children():
+            self.treeview.delete(child)
+        self.loop_categories()

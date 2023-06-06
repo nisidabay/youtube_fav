@@ -13,6 +13,7 @@ from chatty_crud import MyDatabase
 from modify_videos import ModifyVideos
 from filter_videos import FilterVideos
 from add_videos import AddVideos
+from modify_categories import ModifyCategories
 from mail_video import MailVideo
 from player import VideoPlayer
 from pathlib import Path
@@ -97,7 +98,9 @@ class MakeGui(ttk.Window):
 
         self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        # -- Buttons
+        # -- CRUD Label
+        ttk.Label(buttons_frame, text="CRUD", width=12, anchor=tk.CENTER).pack(pady=10)
+        # -- CRUD Buttons
         self.add_button = ttk.Button(
             buttons_frame,
             text="Add video",
@@ -133,6 +136,27 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
+        self.filter_button = ttk.Button(
+            buttons_frame, text="Filter videos", width=12, command=self.filter_videos
+        )
+        self.filter_button.pack(pady=10)
+        ToolTip(
+            self.filter_button,
+            text="Search by filter",
+            bootstyle="danger",
+        )
+
+        self.manage_categories_button = ttk.Button(
+            buttons_frame, text="Categories", width=12, command=self.modify_categories
+        )
+        self.manage_categories_button.pack(pady=10)
+
+        ToolTip(
+            self.manage_categories_button,
+            text="Add or delete categories",
+            bootstyle="danger",
+        )
+
         self.read_button = ttk.Button(
             buttons_frame,
             text="Refresh",
@@ -143,16 +167,6 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.read_button,
             text="Update the window",
-            bootstyle="danger",
-        )
-
-        self.filter_button = ttk.Button(
-            buttons_frame, text="Filter videos", width=12, command=self.filter_videos
-        )
-        self.filter_button.pack(pady=10)
-        ToolTip(
-            self.filter_button,
-            text="Search by filter",
             bootstyle="danger",
         )
 
@@ -323,11 +337,15 @@ class MakeGui(ttk.Window):
         """
         ModifyVideos(self, video_data)
 
-    def filter_videos(self):
+    def filter_videos(self) -> None:
         """Filter videos on Category or Channel"""
         FilterVideos(self)
 
-    def preview_video(self):
+    def modify_categories(self) -> None:
+        """Add or delete categories"""
+        ModifyCategories(master=self)
+
+    def preview_video(self) -> None:
         """Show video in the webbrowser"""
 
         if selected_item := self.treeview.selection():
