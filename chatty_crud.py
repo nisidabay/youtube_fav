@@ -191,6 +191,26 @@ class MyDatabase:
         self.conn.commit()
         return self.cursor.lastrowid
 
+    def get_category_id(self, category_name: str) -> int:
+        """
+        Retrieve the ID of a category if it exists.
+
+        Args:
+            category_name (str): The name of the category to be checked or added.
+
+        Returns:
+            int: The ID of the existing or newly added category.
+        """
+        self.cursor.execute(
+            "SELECT category_id FROM categories_table WHERE category_name=?",
+            (category_name,),
+        )
+        category_id = self.cursor.fetchone()
+
+        if category_id is not None:
+            # -- Category already exists, get its category_id
+            return category_id[0]
+
     def update_video(
         self, video_id, title: str, link: str, channel: str, category: str
     ) -> None:
@@ -330,6 +350,43 @@ class MyDatabase:
             # -- Something went wrong, rollback the transaction
             self.conn.rollback()
             print(f"An error occurred while deleting the video: {e}")
+
+    def delete_category(self, category_id: int) -> None:
+        """
+        Delete a category from both 'video_categories_table' and 'categories_table'.
+
+        This method deletes the category from both 'video_categories_table' and
+        'categories_table' in a single transaction.
+        The operation is atomic: if deletion fails in one table, the changes to
+        the other table will be rolled back, maintaining data integrity.
+
+        Args:
+            category_id (int): The ID of the category to be deleted.
+
+        Raises:
+            sqlite3.Error: If an error occurs while deleting the video. The exception
+            is caught and logged, and the transaction is rolled back.
+        """
+        try:
+            # -- Start a transaction
+            self.conn.execute("BEGIN TRANSACTION;")
+
+            # -- Delete from video_categories_table
+            self.cursor.execute(
+                "DELETE FROM video_categories_table WHERE category_id=?", (category_id,)
+            )
+
+            # -- Delete from categories_table
+            self.cursor.execute(
+                "DELETE FROM categories_table WHERE category_id=?", (category_id,)
+            )
+
+            # -- Commit the transaction
+            self.conn.commit()
+        except sqlite3.Error as e:
+            # -- Something went wrong, rollback the transaction
+            self.conn.rollback()
+            print(f"An error occurred while deleting the category: {e}")
 
     def get_videos(self, video_id=None) -> list:
         """
