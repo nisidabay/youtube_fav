@@ -23,7 +23,9 @@ class ModifyCategories:
         self.loop_categories()
 
     def create_widgets(self) -> None:
-        self.treeview = ttk.Treeview(self.dialog, columns=("Category", "Video title"))
+        self.treeview = ttk.Treeview(
+            self.dialog, columns=("Category", "Video title"), bootstyle="primary"
+        )
 
         self.treeview.heading("#0", text="Categories", anchor=tk.W)
         self.treeview.heading("#1", text="Video title", anchor=tk.W)
