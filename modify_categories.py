@@ -12,8 +12,6 @@ class ModifyCategories:
             master: The parent tkinter widget from create_widgets.
         """
         self.master = master
-        # self.categories = self.master.db._show_categories()
-        # self.videos = self.master.db.filter_videos_by_category()
 
         # -- Create dialog
         self.dialog = tk.Toplevel(self.master)
@@ -26,13 +24,14 @@ class ModifyCategories:
 
     def create_widgets(self) -> None:
         self.treeview = ttk.Treeview(self.dialog, columns=("Category", "Video title"))
-        self.treeview.pack(expand=True, fill=tk.BOTH)
 
         self.treeview.heading("#0", text="Categories", anchor=tk.W)
         self.treeview.heading("#1", text="Video title", anchor=tk.W)
-        # self.treeview.column("Category", width=20, minwidth=20, anchor=tk.W, stretch=True)
-        self.treeview.column("Category", anchor=tk.W, stretch=True)
-        self.treeview.column("Video title", anchor=tk.W, stretch=True)
+        self.treeview.column("Category", anchor=tk.W, width=150, stretch=True)
+        self.treeview.column(
+            "Video title", anchor=tk.W, minwidth=200, width=300, stretch=True
+        )
+        self.treeview.pack(expand=True, fill=tk.BOTH)
 
         add_button = ttk.Button(self.dialog, text="Add category")
         add_button.pack(
@@ -59,6 +58,7 @@ class ModifyCategories:
             self.treeview.insert(parent, "end", values=(title))
 
     def loop_categories(self):
+        """Display the categories and the video title associated"""
         categories = self.master.db._show_categories()
         for category in categories:
             item = self.treeview.insert("", "end", text=category[0])
@@ -91,8 +91,7 @@ class ModifyCategories:
 
         for category in categories_to_delete:
             category_id = self.master.db.get_category_id(category)
-            if self.master.db.delete_category(category_id):
-                messagebox.showinfo(message=f"{category} deleted!")
+            self.master.db.delete_category(category_id)
 
         self._update_treeview()
 
