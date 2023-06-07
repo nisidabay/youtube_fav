@@ -360,7 +360,7 @@ class MakeGui(ttk.Window):
 
     def modify_categories(self) -> None:
         """Add or delete categories"""
-        ModifyCategories(master=self)
+        ModifyCategories(self)
 
     def preview_video(self) -> None:
         """Show video in the webbrowser"""

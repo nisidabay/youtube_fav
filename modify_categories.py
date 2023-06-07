@@ -53,14 +53,15 @@ class ModifyCategories:
         )
 
     def _link_category_videos(self, category: str, parent="") -> None:
-        print(f"category: {category}")
+        """Display the video title with its category"""
+
         titles = self.master.db.get_video_title_by_category(category)
-        print(f"titles: {titles}")
         for title in titles:
             self.treeview.insert(parent, "end", values=(title))
 
     def loop_categories(self):
         """Display the categories and the video title associated"""
+
         categories = self.master.db._show_categories()
         for category in categories:
             item = self.treeview.insert("", "end", text=category[0])
@@ -87,15 +88,18 @@ class ModifyCategories:
         ):
             return
 
-        categories_to_delete = [
-            self.treeview.item(category)["text"] for category in selected_categories
-        ]
+        for category in selected_categories:
+            category_text = self.treeview.item(category)["text"]
+            if not category_text:
+                messagebox.showinfo(
+                    title="Invalid selection", message="This is not a category"
+                )
+                return
 
-        for category in categories_to_delete:
-            category_id = self.master.db.get_category_id(category)
+            category_id = self.master.db.get_category_id(category_text)
             self.master.db.delete_category(category_id)
 
-        self._update_treeview()
+            self._update_treeview()
 
     def _update_treeview(self) -> None:
         """
