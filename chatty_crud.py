@@ -382,16 +382,7 @@ class MyDatabase:
         Return:
             True if the category has been removed.
         """
-        # try:
         return self._delete_category(category_id)
-        # except sqlite3.Error as e:
-        #     # -- Something went wrong, rollback the transaction
-        #     message.showerror(
-        #         message=f"An error occurred while deleting the category: {e}"
-        #     )
-        #     self.conn.rollback()
-        #     print(f"An error occurred while deleting the category: {e}")
-        #     return False
 
     def _delete_category(self, category_id):  # sourcery skip: extract-method
         """
