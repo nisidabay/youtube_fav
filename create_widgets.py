@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+# type: ignore
 #
 # A GUI application to manage Youtube videos
 # Author: nisidabay
@@ -31,7 +32,7 @@ class MakeGui(ttk.Window):
         the widgets for the GUI.
         """
 
-        super().__init__(themename="lumen")
+        super().__init__(themename="solar")
         self.title("Youtube videos management")
         self.geometry("1000x600")
 
@@ -72,7 +73,6 @@ class MakeGui(ttk.Window):
             columns=("video_id", "video_title", "video_link", "video_channel"),
             show="headings",
             bootstyle="primary",
-            padding=(0, 8),
         )
 
         self.treeview.heading("#0", text="", anchor=tk.W)
