@@ -3,8 +3,6 @@ import contextlib
 import sqlite3
 from tkinter import messagebox
 
-# from tkinter import messagebox
-
 
 class MyDatabase:
     """Manage the sqlite3 database"""
@@ -28,7 +26,7 @@ class MyDatabase:
         self.create_tables()
 
         # -- Insert initial categories
-        self._insert_categories()
+        # self._insert_categories()
 
     def create_tables(self) -> None:
         """
@@ -376,6 +374,27 @@ class MyDatabase:
 
     def delete_category(self, category_id: int) -> bool:
         """
+        Delete a category.
+
+        Args:
+            category_id (int): The ID of the category to be deleted.
+
+        Return:
+            True if the category has been removed.
+        """
+        # try:
+        return self._delete_category(category_id)
+        # except sqlite3.Error as e:
+        #     # -- Something went wrong, rollback the transaction
+        #     message.showerror(
+        #         message=f"An error occurred while deleting the category: {e}"
+        #     )
+        #     self.conn.rollback()
+        #     print(f"An error occurred while deleting the category: {e}")
+        #     return False
+
+    def _delete_category(self, category_id):  # sourcery skip: extract-method
+        """
         Delete a category from both 'video_categories_table' and 'categories_table'.
 
         This method deletes the category from both 'video_categories_table' and
@@ -390,36 +409,39 @@ class MyDatabase:
             sqlite3.Error: If an error occurs while deleting the video. The exception
             is caught and logged, and the transaction is rolled back.
         """
-        try:
-            return self._delete_category(category_id)
-        except sqlite3.Error as e:
-            # -- Something went wrong, rollback the transaction
-            message.showerror(
-                message=f"An error occurred while deleting the category: {e}"
-            )
-            self.conn.rollback()
-            print(f"An error occurred while deleting the category: {e}")
-            return False
-
-    def _delete_category(self, category_id):
         # -- Start a transaction
         self.conn.execute("BEGIN TRANSACTION;")
 
-        # -- Delete from video_categories_table
-        self.cursor.execute(
-            "DELETE FROM video_categories_table WHERE category_id=?", (category_id,)
-        )
-        # -- Commit the transaction
-        self.conn.commit()
+        try:
+            # -- Check if the category has a video associated to it
+            self.cursor.execute(
+                "SELECT * FROM video_categories_table WHERE category_id=?",
+                (category_id,),
+            )
+            cat_has_video = self.cursor.fetchall()
+            if len(cat_has_video) > 0:
+                raise sqlite3.Error
 
-        # -- Delete from categories_table
-        self.cursor.execute(
-            "DELETE FROM categories_table WHERE category_id=?", (category_id,)
-        )
+            # -- Delete from video_categories_table
+            self.cursor.execute(
+                "DELETE FROM video_categories_table WHERE category_id=?", (category_id,)
+            )
 
-        # -- Commit the transaction
-        self.conn.commit()
-        return True
+            # -- Delete from categories_table
+            self.cursor.execute(
+                "DELETE FROM categories_table WHERE category_id=?", (category_id,)
+            )
+
+            # -- Commit the transaction
+            self.conn.commit()
+            return True
+
+        except sqlite3.Error:
+            # -- Something went wrong, rollback the transaction
+            messagebox.showerror(message="The category has videos associated to it")
+            print("The category has videos associated to it")
+            self.conn.rollback()
+            return False
 
     def get_videos(self, video_id=None) -> list:
         """
