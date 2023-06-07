@@ -3,6 +3,8 @@ import csv
 
 
 def export_table_to_file(db_file, table_name, output_file):
+    """Export the data of the table_name as a csv file"""
+
     # Open a connection to the database
     conn = sqlite3.connect(db_file)
     cursor = conn.cursor()
@@ -35,4 +37,9 @@ if __name__ == "__main__":
     # Export video_categories_table
     table_name = "video_categories_table"
     output_file = "exported_video_categories_table.csv"
+    export_table_to_file(db_file, table_name, output_file)
+
+    # Export categories_table
+    table_name = "categories_table"
+    output_file = "categories_table.csv"
     export_table_to_file(db_file, table_name, output_file)
