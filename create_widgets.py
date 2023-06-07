@@ -1,8 +1,6 @@
-#!/usr/bin/python3
 # type: ignore
-#
-# A GUI application to manage Youtube videos
 # Author: nisidabay
+# A GUI application to manage Youtube videos
 
 import subprocess
 import tkinter as tk
@@ -173,6 +171,10 @@ class MakeGui(ttk.Window):
         # -- Separator
         self.separator = ttk.Separator(buttons_frame)
         self.separator.pack(fill=tk.X, pady=10)
+        # -- UTILITIES Label
+        ttk.Label(buttons_frame, text="UTILITIES", width=12, anchor=tk.CENTER).pack(
+            pady=10
+        )
 
         self.preview_button = ttk.Button(
             buttons_frame,
@@ -197,6 +199,21 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.mail_button,
             text="Mail the selected video",
+            bootstyle="danger",
+        )
+        self.swap_var = tk.IntVar()
+        swap_theme = ttk.Checkbutton(
+            buttons_frame,
+            text="Swap theme",
+            width=12,
+            variable=self.swap_var,
+            bootstyle="round-toggle",
+            command=self.swap_theme,
+        )
+        swap_theme.pack(pady=10)
+        ToolTip(
+            swap_theme,
+            text="Change appearance",
             bootstyle="danger",
         )
 
@@ -390,6 +407,18 @@ class MakeGui(ttk.Window):
         self.video_link = video_data[0]["link"]
 
         return self.video_link
+
+    def swap_theme(self) -> None:
+        """Change the application appearance"""
+
+        style = ttk.Style()
+        if self.swap_var.get():
+            style.theme_use("pulse")
+        else:
+            style.theme_use("solar")
+
+        # Re apply the font size of the Treeview
+        self.style.configure("Treeview", font=("Arial", 12))
 
     def center_window(self, width, height) -> str:
         """
