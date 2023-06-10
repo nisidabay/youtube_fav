@@ -3,6 +3,44 @@ import ttkbootstrap as ttk
 from tkinter import messagebox
 
 
+class AddCategoryDialog(tk.Toplevel):
+    """Create a Dialog to inserte new categories"""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.title("Add Category")
+        self.geometry("300x150")
+        self.resizable(False, False)
+        self.result = None
+
+        self.create_widgets()
+
+    def create_widgets(self):
+        """Widgets for the dialog"""
+
+        label = tk.Label(self, text="Enter the new category:")
+        label.pack(pady=10)
+
+        self.entry = tk.Entry(self)
+        self.entry.pack(pady=5)
+
+        button_frame = tk.Frame(self)
+        button_frame.pack(pady=10)
+
+        ok_button = ttk.Button(button_frame, text="Add", command=self.add)
+        ok_button.pack(side=tk.LEFT, padx=5, ipadx=15)
+
+        cancel_button = ttk.Button(button_frame, text="Close", command=self.cancel)
+        cancel_button.pack(side=tk.LEFT, padx=5)
+
+    def add(self):
+        self.result = self.entry.get()
+        self.destroy()
+
+    def cancel(self):
+        self.destroy()
+
+
 class ModifyCategories:
     def __init__(self, master) -> None:
         """
@@ -24,7 +62,10 @@ class ModifyCategories:
 
     def create_widgets(self) -> None:
         self.treeview = ttk.Treeview(
-            self.dialog, columns=("Category", "Video title"), bootstyle="primary"
+            self.dialog,
+            columns=("Category", "Video title"),
+            bootstyle="primary",
+            selectmode="extended",
         )
 
         self.treeview.heading("#0", text="Categories", anchor=tk.W)
@@ -35,7 +76,9 @@ class ModifyCategories:
         )
         self.treeview.pack(expand=True, fill=tk.BOTH)
 
-        add_button = ttk.Button(self.dialog, text="Add category")
+        add_button = ttk.Button(
+            self.dialog, text="Add category", command=self.open_add_category_dialog
+        )
         add_button.pack(
             pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
@@ -99,7 +142,7 @@ class ModifyCategories:
             category_id = self.master.db.get_category_id(category_text)
             self.master.db.delete_category(category_id)
 
-            self._update_treeview()
+        self._update_treeview()
 
     def _update_treeview(self) -> None:
         """
@@ -110,3 +153,13 @@ class ModifyCategories:
         for child in self.treeview.get_children():
             self.treeview.delete(child)
         self.loop_categories()
+
+    def open_add_category_dialog(self):
+        dialog = AddCategoryDialog(self.dialog)
+        self.dialog.wait_window(dialog)  # Wait for the dialog to be closed
+
+        if category := dialog.result:
+            # Add the category to the database if it does not exist
+            self.master.db.get_or_add_category_id(category)
+            # Then update the treeview
+        self._update_treeview()
