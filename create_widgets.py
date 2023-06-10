@@ -164,7 +164,7 @@ class MakeGui(ttk.Window):
         self.read_button.pack(pady=10)
         ToolTip(
             self.read_button,
-            text="Update the window",
+            text="Reset filters",
             bootstyle="danger",
         )
 
