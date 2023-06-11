@@ -4,7 +4,7 @@ from tkinter import messagebox
 
 
 class AddCategoryDialog(tk.Toplevel):
-    """Create a Dialog to inserte new categories"""
+    """Create a Dialog to insert new categories"""
 
     def __init__(self, parent):
         """
@@ -13,11 +13,12 @@ class AddCategoryDialog(tk.Toplevel):
         Args:
             parent: The parent tkinter widget.
         """
+
         super().__init__(parent)
         self.title("Add Category")
         self.geometry("300x150")
         self.resizable(False, False)
-        self.result = None
+        self.new_category = str
 
         self.create_widgets()
 
@@ -44,7 +45,8 @@ class AddCategoryDialog(tk.Toplevel):
         """
         Store the entered category and close the dialog.
         """
-        self.result = self.entry.get()
+
+        self.new_category = self.entry.get()
         self.destroy()
 
     def cancel(self):
@@ -61,8 +63,9 @@ class ModifyCategories:
         Initializes the ModifyCategories dialog box.
 
         Args:
-            master: The parent tkinter widget.
+            master: The parent tkinter widget from create_widgets.
         """
+
         self.master = master
 
         # -- Create dialog
@@ -72,7 +75,7 @@ class ModifyCategories:
         self.dialog.resizable(False, False)
 
         self.create_widgets()
-        self.loop_categories()
+        self.relate_category_video()
 
     def create_widgets(self) -> None:
         """
@@ -122,23 +125,23 @@ class ModifyCategories:
             parent: The parent item identifier in the treeview.
         """
 
-        titles = self.master.db.get_video_title_by_category(category)
+        titles: list = self.master.db.get_video_title_by_category(category)
         for title in titles:
             self.treeview.insert(parent, "end", values=(title))
 
-    def loop_categories(self):
+    def relate_category_video(self) -> None:
         """Display the categories and the video title associated"""
 
-        categories = self.master.db._show_categories()
+        categories: list = self.master.db._show_categories()
         for category in categories:
-            item = self.treeview.insert("", "end", text=category[0])
+            item: str = self.treeview.insert("", "end", text=category[0])
             self._link_category_videos(category[0], item)
 
     def delete_category(self) -> None:
         """Delete the selected categories from the database"""
 
-        selected_categories = self.treeview.selection()
-        num_categories_to_delete = len(selected_categories)
+        selected_categories: tuple[str, ...] = self.treeview.selection()
+        num_categories_to_delete: int = len(selected_categories)
 
         if num_categories_to_delete < 1:
             messagebox.showwarning(
@@ -156,17 +159,17 @@ class ModifyCategories:
             return
 
         for category in selected_categories:
-            category_text = self.treeview.item(category)["text"]
+            category_text: str = self.treeview.item(category)["text"]
             if not category_text:
                 messagebox.showinfo(
                     title="Invalid selection", message="This is not a category"
                 )
                 return
 
-            category_id = self.master.db.get_category_id(category_text)
+            category_id: int = self.master.db.get_category_id(category_text)
             if self.master.db.delete_category(category_id):
                 messagebox.showinfo(
-                    title="Deleted categories",
+                    title="Delete categories",
                     message=f"Category {category_text} deleted",
                 )
 
@@ -180,23 +183,26 @@ class ModifyCategories:
         # -- Delete fields from treeview
         for child in self.treeview.get_children():
             self.treeview.delete(child)
-        self.loop_categories()
+        self.relate_category_video()
 
-    def open_add_category_dialog(self):
-        dialog = AddCategoryDialog(self.dialog)
-        self.dialog.wait_window(dialog)  # Wait for the dialog to be closed
+    def open_add_category_dialog(self) -> None:
+        """Insert new category if it does not exist"""
 
-        if category := dialog.result:
+        add_category_dialog: AddCategoryDialog = AddCategoryDialog(self.dialog)
+        # -- Wait for the dialog to be closed
+        self.dialog.wait_window(add_category_dialog)
+
+        if category := add_category_dialog.new_category:
             # -- Add the category to the database if it does not exist
-            category_id = self.master.db.get_category_id(category)
+            category_id: int = self.master.db.get_category_id(category)
             if category_id is None:
                 self.master.db.get_or_add_category_id(category)
                 messagebox.showinfo(
-                    title="New category", message=f"Category {category} added"
+                    title="Add new category", message=f"Category {category} added"
                 )
             else:
                 messagebox.showinfo(
-                    title="Existing category",
+                    title="Category exist",
                     message=f"Category {category} already exist",
                 )
             # -- Update the treeview
