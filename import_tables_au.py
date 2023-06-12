@@ -85,7 +85,7 @@ if __name__ == "__main__":
     table_name = "videos_table"
     input_file = "exported_videos_table.csv"
     table_structure = videos_table_structure()
-    field_names = ["video_title", "video_link", "video_channel", "video_info"]
+    field_names = ["video_title", "video_link", "video_channel"]
     import_tables_after_upgrade(
         db_file, table_name, input_file, table_structure, field_names
     )
