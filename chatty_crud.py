@@ -646,7 +646,7 @@ class MyDatabase:
                 video_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 video_title TEXT NOT NULL,
                 video_link TEXT NOT NULL,
-                video_channel TEXT NOT NULL
+                video_channel TEXT NOT NULL,
                 video_info TEXT
             )
             """
