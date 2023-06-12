@@ -2,8 +2,15 @@ import sqlite3
 import csv
 
 
+"""This module will import date to the database"""
+
+
 def load_table_from_file(
-    db_file, table_name, input_file, table_structure_query, field_names
+    db_file: str,
+    table_name: str,
+    input_file: str,
+    table_structure_query: str,
+    field_names: list,
 ) -> None:
     """Import data from input_file to table_name"""
 
@@ -35,12 +42,25 @@ def load_table_from_file(
 
 def videos_table_structure() -> str:
     """Create the videos table structure"""
+
     return """
-        CREATE TABLE IF NOT EXISTS videos_table (
-            video_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            video_title TEXT NOT NULL,
-            video_link TEXT NOT NULL,
-            video_channel TEXT NOT NULL
+            CREATE TABLE IF NOT EXISTS videos_table (
+                video_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                video_title TEXT NOT NULL,
+                video_link TEXT NOT NULL,
+                video_channel TEXT NOT NULL
+                video_info TEXT
+            )
+            """
+
+
+def categories_table_structure() -> str:
+    """Create the categories_table"""
+
+    return """
+        CREATE TABLE IF NOT EXISTS categories_table (
+            category_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category_name TEXT NOT NULL UNIQUE
         )
         """
 
@@ -58,15 +78,18 @@ def video_categories_table_structure() -> str:
         """
 
 
-def categories_table_structure() -> str:
-    """Create the categories_table"""
+def create_video_rating_structure() -> str:
+    """Create the video_rating_table"""
 
     return """
-        CREATE TABLE IF NOT EXISTS categories_table (
-            category_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            category_name TEXT NOT NULL UNIQUE
-        )
-        """
+            CREATE TABLE IF NOT EXISTS video_rating_table (
+                video_id INTEGER,
+                rating_id INTEGER,
+                PRIMARY KEY (video_id, rating_id),
+                FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
+                FOREIGN KEY (rating_id) REFERENCES rating_table (rating_id)
+            )
+            """
 
 
 if __name__ == "__main__":
@@ -76,7 +99,14 @@ if __name__ == "__main__":
     table_name = "videos_table"
     input_file = "exported_videos_table.csv"
     table_structure = videos_table_structure()
-    field_names = ["video_title", "video_link", "video_channel"]
+    field_names = ["video_title", "video_link", "video_channel", "video_info"]
+    load_table_from_file(db_file, table_name, input_file, table_structure, field_names)
+
+    # Load categories_table
+    table_name = "categories_table"
+    input_file = "exported_categories_table.csv"
+    table_structure = categories_table_structure()
+    field_names = ["category_id", "category_name"]
     load_table_from_file(db_file, table_name, input_file, table_structure, field_names)
 
     # Load video_categories_table
@@ -86,9 +116,9 @@ if __name__ == "__main__":
     field_names = ["video_id", "category_id"]
     load_table_from_file(db_file, table_name, input_file, table_structure, field_names)
 
-    # Load categories_table
-    table_name = "categories_table"
-    input_file = "exported_categories_table.csv"
-    table_structure = categories_table_structure()
-    field_names = ["category_id", "category_name"]
+    # Load video_rating_table
+    table_name = "video_rating_table"
+    input_file = "exported_video_rating_table.csv"
+    table_structure = create_video_rating_structure()
+    field_names = ["rating_id", "rating_value"]
     load_table_from_file(db_file, table_name, input_file, table_structure, field_names)
