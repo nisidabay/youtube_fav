@@ -45,7 +45,7 @@ if __name__ == "__main__":
 
     # Export categories_table
     table_name = "categories_table"
-    output_file = "categories_table.csv"
+    output_file = "exported_categories_table.csv"
     export_tables(db_file, table_name, output_file)
 
     # Export video_categories_table
