@@ -43,13 +43,14 @@ if __name__ == "__main__":
     output_file = "exported_videos_table.csv"
     export_tables_before_upgrade(db_file, table_name, output_file)
 
-    # Export video_categories_table
-    table_name = "video_categories_table"
-    output_file = "exported_video_categories_table.csv"
-
     # Export categories_table
     table_name = "categories_table"
     output_file = "categories_table.csv"
+    export_tables_before_upgrade(db_file, table_name, output_file)
+
+    # Export video_categories_table
+    table_name = "video_categories_table"
+    output_file = "exported_video_categories_table.csv"
     export_tables_before_upgrade(db_file, table_name, output_file)
 
     os.rename("videos.db", "videos.db.bu")
