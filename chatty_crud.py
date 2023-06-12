@@ -32,17 +32,23 @@ class MyDatabase:
         """
         Create tables in the database.
 
-        This method creates the 'videos_table', 'categories_table', and
-        'video_categories_table' in the database. These tables are used to store
-        video details, categories, and the relationships between videos and categories,
-        respectively.
+        This method creates:
+        'videos_table',
+        'categories_table',
+        'rating_table',
+        'video_categories_table'
+        'video_rating_table'
+        These tables are used to store video details, categories, ratings and
+        their relationships between videosr, categories and ratings respectively.
 
         Returns:
             None
         """
         self.cursor.execute(self.create_videos_table())
         self.cursor.execute(self.create_categories_table())
+        self.cursor.execute(self.create_rating_table())
         self.cursor.execute(self.create_video_categories_table())
+        self.cursor.execute(self.create_video_rating_table())
         self.conn.commit()
 
     def _insert_categories(self) -> None:
@@ -627,6 +633,7 @@ class MyDatabase:
             - 'video_link': A text column that must be filled (NOT NULL) containing the link to the video.
             - 'video_channel': A text column that must be filled (NOT NULL) containing the name of the channel
                                the video belongs to.
+            - 'video_info': A text column that gets additional video information such as extended video information and more links. Can be NULL.
 
         The purpose of this method is to encapsulate the SQL command string creation, keeping the code
         that actually executes this command cleaner.
@@ -640,6 +647,7 @@ class MyDatabase:
                 video_title TEXT NOT NULL,
                 video_link TEXT NOT NULL,
                 video_channel TEXT NOT NULL
+                video_info TEXT
             )
             """
 
@@ -664,6 +672,30 @@ class MyDatabase:
             CREATE TABLE IF NOT EXISTS categories_table (
                 category_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 category_name TEXT NOT NULL UNIQUE
+            )
+            """
+
+    def create_rating_table(self) -> str:
+        """
+        Return a string representing the SQL command to create the 'rating_table'.
+
+        This method returns a SQL command string that when executed will create a table named 'rating_table'
+        with the following structure:
+            - 'rating_id': An integer column serving as the primary key. It auto-increments, meaning that each
+                             new row will automatically be assigned an id one greater than the id of the previous row.
+            - 'rating_value': A text column with the value of the rating. Can be NULL.
+
+
+        The purpose of this method is to encapsulate the SQL command string creation, keeping the code
+        that actually executes this command cleaner.
+
+        Returns:
+            str: A SQL command string that creates 'rating_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS rating_table (
+                rating_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                rating_value TEXT
             )
             """
 
@@ -697,8 +729,41 @@ class MyDatabase:
             )
             """
 
+    def create_video_rating_table(self) -> str:
+        """
+        Return a string representing the SQL command to create the 'video_rating_table'.
+
+        This method returns a SQL command string that when executed will create a table named 'video_rating_table'
+        with the following structure:
+            - 'video_id': An integer column that serves as a foreign key, referencing the 'video_id' column in
+                          the 'videos_table'.
+            - 'rating_id': An integer column that also serves as a foreign key, referencing the 'rating_id'
+                             column in the 'rating_table'.
+            - The primary key of the table is a composite of both 'video_id' and 'rating_id', ensuring that
+              each combination of a specific video and rating is unique.
+
+        The purpose of this table is to create a many-to-many relationship between the 'videos_table' and
+        'rating_table'. This allows for one video to be associated with many ratings and ratings
+        to be associated with many videos.
+
+        Returns:
+            str: A SQL command string that creates 'video_categories_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS video_rating_table (
+                video_id INTEGER,
+                rating_id INTEGER,
+                PRIMARY KEY (video_id, rating_id),
+                FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
+                FOREIGN KEY (rating_id) REFERENCES rating_table (rating_id)
+            )
+            """
+
 
 if __name__ == "__main__":
+    # --This for creating initial default categories that can be later be
+    # deleted with the modify_categories module inside the GUI.
+
     db = MyDatabase()
     default_categories = db._insert_categories()
     print(default_categories)
