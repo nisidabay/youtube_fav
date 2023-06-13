@@ -29,6 +29,7 @@ class MailVideo:
 
         # -- Toplevel
         self.mail_window = tk.Toplevel(self.master)
+        self.mail_window.attributes("-topmost", True)
         self.mail_window.transient()
         self.mail_window.title("Mail video")
         self.mail_window.geometry("500x185")

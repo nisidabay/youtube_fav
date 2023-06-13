@@ -36,6 +36,7 @@ class FilterVideos:
 
         # -- Create Toplevel
         self.filter_dialog = tk.Toplevel(self.master)
+        self.dialog.attributes("-topmost", True)
         self.filter_dialog.title("Filter Dialog")
         self.filter_dialog.geometry(self.master.center_window(305, 200))
         self.filter_dialog.resizable(False, False)

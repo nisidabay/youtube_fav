@@ -67,6 +67,7 @@ class ModifyCategories:
 
         # -- Create dialog
         self.dialog = tk.Toplevel(self.master)
+        self.dialog.attributes("-topmost", True)
         self.dialog.title("Modify categories")
         self.dialog.geometry(self.master.center_window(750, 350))
         self.dialog.resizable(False, False)
