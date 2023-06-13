@@ -45,6 +45,7 @@ class ModifyVideos:
 
         # -- Create dialog
         self.dialog = tk.Toplevel(self.master)
+        self.dialog.attributes("-topmost", True)
         self.dialog.title("Modify Video")
         self.dialog.geometry(self.master.center_window(550, 350))
         self.dialog.resizable(False, False)
