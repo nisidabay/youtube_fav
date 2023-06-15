@@ -9,8 +9,7 @@ class VideoInfo(tk.Toplevel):
     """A dialog box for entering additional information for a video."""
 
     def __init__(self) -> None:
-        """Initializes the VideoInfo dialog box."""
-
+        """Initialize the VideoInfo dialog box."""
         super().__init__()
 
         self.title("Add Video")
@@ -24,8 +23,7 @@ class VideoInfo(tk.Toplevel):
         ClipboardSupport(self.video_info_text)
 
     def create_widgets(self) -> None:
-        """Creates the widgets for the VideoInfo dialog."""
-
+        """Create the widgets for the VideoInfo dialog."""
         label_info = ttk.Label(self, text="Additional information for the video")
         label_info.pack(pady=5)
 
@@ -58,21 +56,20 @@ class VideoInfo(tk.Toplevel):
 
     def get_info(self) -> None:
         """
-        Retrieves the additional information entered in the ScrolledText widget.
+        Retrieve the additional information entered in the ScrolledText widget.
 
         Returns:
             The text entered in the ScrolledText widget.
         """
-
         additional_information = self.video_info_text.get("1.0", tk.END).strip()
         if len(additional_information) > 0:
             self.additional_information = self.video_info_text.get("1.0", tk.END)
+
         # -- Close the VideoInfo dialog
         self.destroy()
 
     def cancel(self):
-        """Closes the dialog without storing the information."""
-
+        """Close the dialog without storing the information."""
         # -- Close the VideoInfo dialog
         self.destroy()
 
@@ -82,13 +79,14 @@ class AddVideos:
 
     def __init__(self, master) -> None:
         """
-        Initializes the AddVideos dialog box.
+        Initialize the AddVideos dialog box.
 
         Args:
             master: The master create_widgets.py script.
                     It has some methods that we need.
         """
         self.master = master
+        self.info_dialog = None
 
         # -- Create dialog
         self.addvideos_dialog = tk.Toplevel(self.master)
@@ -100,8 +98,7 @@ class AddVideos:
         self.create_widgets()
 
     def create_widgets(self) -> None:
-        """Creates the widgets for the AddVideos dialog"""
-
+        """Create the widgets for the AddVideos dialog"""
         # -- video_title Label
         self.video_title_label = ttk.Label(self.addvideos_dialog, text="Title")
         self.video_title_label.pack(pady=5)
@@ -163,7 +160,7 @@ class AddVideos:
             width=12,
             variable=self.info_var,
             bootstyle="round-toggle",
-            command=self.add_video_info,
+            command=self.toggle_info_dialog,
         )
         add_info.pack(pady=10)
 
@@ -177,7 +174,7 @@ class AddVideos:
         add_button = ttk.Button(
             self.addvideos_dialog,
             text="Add video",
-            command=self._add_video,
+            command=self.add_video,
         )
 
         add_button.pack(
@@ -210,9 +207,14 @@ class AddVideos:
         # Wait until dialog is destroyed
         self.master.wait_window(self.addvideos_dialog)
 
-    def _add_video(self):
+    def toggle_info_dialog(self) -> None:
+        """Toggle the Additional info dialog."""
+        self.info_dialog = VideoInfo() if self.info_var.get() == 1 else ""
+        self.info_var.set(0)
+
+    def add_video(self) -> None:
         """
-        Validates the video details and adds the new video to the database.
+        Validate the video details and add the new video to the database.
 
         If all details are valid, it inserts the video into the 'videos_table'
         in the database, refreshes the video information in the Treeview,
@@ -240,35 +242,35 @@ class AddVideos:
             self.category_var.get(),
         )
         # -- The video contains additional information
-        if self.info_id:
+        if self._check_video_info():
+            # -- Insert additional information in the database
+            self.info_id = self.master.db.insert_info(
+                self.info_dialog.additional_information
+            )
             # -- Link video and info in the database
             self.master.db.insert_video_info(
                 self.video_id,
                 self.info_id,
             )
 
-            messagebox.showinfo(
-                title="Additional info",
-                message=f"Inserted information to video:{self.video_title}",
-            )
         # -- Refresh and display the new video in the Treeview
         self.master.read_data(query="all")
 
         # -- Close AddVideos dialog
         self.addvideos_dialog.destroy()
 
-    def add_video_info(self) -> None:
-        """Opens VideoInfo dialog"""
-        info_dialog = VideoInfo()
-        self.addvideos_dialog.wait_window(info_dialog)
+    def _check_video_info(self) -> bool:
+        """
+        Check if the video has additional information.
 
+        Returns:
+            bool: True if the video has additional information, False otherwise.
+        """
         if (
-            hasattr(info_dialog, "additional_information")
-            and info_dialog.additional_information
+            hasattr(self.info_dialog, "additional_information")
+            and self.info_dialog.additional_information
         ):
-            # -- Insert additional information in the database
-            self.info_id = self.master.db.insert_info(
-                info_dialog.additional_information,
-            )
-        # Disable add_info Checkbutton
+            self.info_var.set(0)
+            return True
         self.info_var.set(0)
+        return False
