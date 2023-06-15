@@ -3,7 +3,7 @@ import csv
 from tkinter import messagebox
 
 """This module will import the data of the tables after upgrading version.
-This must be down after initialising the GUI with the new database structure
+This must be done after initialising the GUI with the new database structure
 """
 
 
@@ -50,7 +50,6 @@ def videos_table_structure() -> str:
             video_title TEXT NOT NULL,
             video_link TEXT NOT NULL,
             video_channel TEXT NOT NULL,
-            video_info TEXT 
         )
         """
 
@@ -86,7 +85,7 @@ if __name__ == "__main__":
     table_name = "videos_table"
     input_file = "exported_videos_table.csv"
     table_structure = videos_table_structure()
-    field_names = ["video_title", "video_link", "video_channel", "video_info"]
+    field_names = ["video_id", "video_title", "video_link", "video_channel"]
     import_tables_after_upgrade(
         db_file, table_name, input_file, table_structure, field_names
     )
@@ -109,5 +108,5 @@ if __name__ == "__main__":
         db_file, table_name, input_file, table_structure, field_names
     )
     messagebox.showinfo(
-        title="Data imported", message="Data imported to the new database"
+        title="Data imported", message="Data imported to the new database videos.db"
     )

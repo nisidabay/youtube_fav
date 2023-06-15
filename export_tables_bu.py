@@ -5,7 +5,7 @@ from tkinter import messagebox
 
 """This module will export the data of the tables prior to modified the
 videos.db table structure.
-This must be down before upgrading version.
+This must be done before upgrading version.
 """
 
 
@@ -55,5 +55,6 @@ if __name__ == "__main__":
 
     os.rename("videos.db", "videos.db.bu")
     messagebox.showinfo(
-        title="Data exported", message="Data exported and database renamed"
+        title="Data exported",
+        message="Data exported and database renamed as db.videos.bu",
     )

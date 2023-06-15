@@ -5,22 +5,7 @@ import ttkbootstrap as ttk
 
 class FilterVideos:
 
-    """
-    A dialog box allowing users to filter videos by category or channel.
-
-    Attributes:
-        master: The parent tkinter widget from create_widgets.py
-        filter_dialog: The tkinter dialog box for selecting the filter.
-        category_var: The tkinter StringVar storing the selected category filter value.
-        channel_var: The tkinter StringVar storing the selected channel filter value.
-        radios_var: The tkinter IntVar shared among the radio buttons.
-
-    Methods:
-        create_widgets: Creates the tkinter widgets for the dialog box.
-        selection: Applies the selected filter and updates the main application's treeview.
-        close: Closes the dialog box.
-        enable_combobox: Enables the combobox corresponding to the selected filter type and disables the other.
-    """
+    """A dialog box allowing users to filter videos by category or channel"""
 
     def __init__(self, master) -> None:
         """
@@ -36,7 +21,7 @@ class FilterVideos:
 
         # -- Create Toplevel
         self.filter_dialog = tk.Toplevel(self.master)
-        self.dialog.attributes("-topmost", True)
+        self.filter_dialog.attributes("-topmost", True)
         self.filter_dialog.title("Filter Dialog")
         self.filter_dialog.geometry(self.master.center_window(305, 200))
         self.filter_dialog.resizable(False, False)

@@ -4,7 +4,7 @@ from tkinter import messagebox
 
 
 class AddCategoryDialog(tk.Toplevel):
-    """Create a Dialog to inserte new categories"""
+    """Create a Dialog to insert new categories"""
 
     def __init__(self, parent):
         """
@@ -88,6 +88,7 @@ class ModifyCategories:
         )
 
         self.treeview.heading("#0", text="Categories", anchor=tk.W)
+        # --Fully display the video title
         self.treeview.heading("#2", text="Video title", anchor=tk.W)
         self.treeview.column("Category", anchor=tk.W, width=150, stretch=False)
         self.treeview.column(

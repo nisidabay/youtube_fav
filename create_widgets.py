@@ -31,7 +31,7 @@ class MakeGui(ttk.Window):
         """
 
         super().__init__(themename="solar")
-        self.title("Youtube videos management")
+        self.title("Youtube Videos Management")
         self.geometry("1000x600")
 
         # --Get the path to the script
@@ -103,7 +103,8 @@ class MakeGui(ttk.Window):
             buttons_frame,
             text="Add video",
             width=12,
-            command=lambda: threading.Thread(target=self.add_videos()).start(),
+            # command=lambda: threading.Thread(target=self.add_videos()).start(),
+            command=self.add_videos,
         )
         self.add_button.pack(pady=10)
         ToolTip(
@@ -294,7 +295,7 @@ class MakeGui(ttk.Window):
         """
         Show a dialog box to insert videos
         """
-        AddVideos(master=self)
+        AddVideos(self)
 
     def delete_video(self) -> None:
         """Delete the selected videos from the database"""
