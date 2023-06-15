@@ -1,83 +1,149 @@
 import tkinter as tk
-from tkinter import messagebox, Menu
+from tkinter import messagebox
 import ttkbootstrap as ttk
-import contextlib
+from ttkbootstrap.tooltip import ToolTip
+from manage_clipboard import ClipboardSupport
+
+
+class VideoInfo(tk.Toplevel):
+    """A dialog box for entering additional information for a video."""
+
+    def __init__(self) -> None:
+        """Initializes the VideoInfo dialog box."""
+
+        super().__init__()
+
+        self.title("Add Video")
+        self.attributes("-topmost", True)
+        self.geometry("550x350")
+        self.resizable(False, False)
+        self.additional_information: str
+        self.create_widgets()
+
+        # -- Enable clipboard support on the widget
+        ClipboardSupport(self.video_info_text)
+
+    def create_widgets(self) -> None:
+        """Creates the widgets for the VideoInfo dialog."""
+
+        label_info = ttk.Label(self, text="Additional information for the video")
+        label_info.pack(pady=5)
+
+        scrolled_text_frame = ttk.Frame(self, padding=(5, 5))
+        buttons_frame = ttk.Frame(self, padding=(5, 5))
+
+        self.video_info_text = ttk.ScrolledText(scrolled_text_frame)
+        self.video_info_text.pack()
+
+        add_button = ttk.Button(buttons_frame, text="Add", command=self.get_info)
+        add_button.pack(side=tk.LEFT, padx=5)
+
+        ToolTip(
+            add_button,
+            text="Save video information or resources",
+            bootstyle="danger",
+        )
+
+        close_button = ttk.Button(buttons_frame, text="Close", command=self.cancel)
+        close_button.pack(side=tk.LEFT, padx=5)
+
+        ToolTip(
+            close_button,
+            text="Close without saving video information or resources",
+            bootstyle="danger",
+        )
+
+        buttons_frame.pack(pady=10)
+        scrolled_text_frame.pack(padx=5, pady=5)
+
+    def get_info(self) -> None:
+        """
+        Retrieves the additional information entered in the ScrolledText widget.
+
+        Returns:
+            The text entered in the ScrolledText widget.
+        """
+
+        additional_information = self.video_info_text.get("1.0", tk.END).strip()
+        if len(additional_information) > 0:
+            self.additional_information = self.video_info_text.get("1.0", tk.END)
+        # -- Close the VideoInfo dialog
+        self.destroy()
+
+    def cancel(self):
+        """Closes the dialog without storing the information."""
+
+        # -- Close the VideoInfo dialog
+        self.destroy()
 
 
 class AddVideos:
-    """
-    A dialog box allowing users to add new videos to the database.
-
-    Attributes:
-        master: The parent tkinter widget from create_widgets.py
-        dialog: The tkinter dialog box for inputting new video details.
-        video_title: The tkinter StringVar storing the inputted video title.
-        video_link: The tkinter StringVar storing the inputted video link.
-        video_channel: The tkinter StringVar storing the inputted video channel.
-        category_var: The tkinter StringVar storing the selected video category.
-
-    Methods:
-        __init__: Initializes the AddVideos dialog box.
-        _add_video: Validates the inputted video details and adds the new video
-                    to the 'videos_table' in the database if all details are valid.
-        enable_clipboard: Enables clipboard operations on the Entry widgets.
-        show_popup_menu: Displays the popup menu when right-clicked on an Entry widget.
-        copy: Copies the selected text to the clipboard.
-        cut: Cuts the selected text and copies it to the clipboard.
-        paste: Pastes the clipboard content at the cursor position in the widget.
-    """
+    """A dialog box allowing users to add new videos to the database."""
 
     def __init__(self, master) -> None:
         """
         Initializes the AddVideos dialog box.
 
         Args:
-            master: The parent tkinter widget from create_widgets.py
+            master: The master create_widgets.py script.
+                    It has some methods that we need.
         """
         self.master = master
 
-        # --Toplevel
-        self.dialog = tk.Toplevel(self.master)
-        self.dialog.attributes("-topmost", True)
-        self.dialog.title("Add Video")
-        self.dialog.geometry(self.master.center_window(550, 350))
-        self.dialog.resizable(False, False)
+        # -- Create dialog
+        self.addvideos_dialog = tk.Toplevel(self.master)
+        self.addvideos_dialog.attributes("-topmost", True)
+        self.addvideos_dialog.title("Add Video")
+        self.addvideos_dialog.geometry(self.master.center_window(550, 350))
+        self.addvideos_dialog.resizable(False, False)
 
-        # --video_title Label
-        self.video_title = ttk.Label(self.dialog, text="Title")
-        self.video_title.pack(pady=5)
+        self.create_widgets()
 
-        # --video_title Entry
+    def create_widgets(self) -> None:
+        """Creates the widgets for the AddVideos dialog"""
+
+        # -- video_title Label
+        self.video_title_label = ttk.Label(self.addvideos_dialog, text="Title")
+        self.video_title_label.pack(pady=5)
+
+        # -- video_title Entry
         self.video_title_var = tk.StringVar()
         self.video_title_entry = ttk.Entry(
-            self.dialog, width=60, textvariable=self.video_title_var
+            self.addvideos_dialog, width=60, textvariable=self.video_title_var
         )
         self.video_title_entry.pack()
+        self.video_title_entry.focus_set()
+        # -- Enable clipboard support for the entry widgets
+        ClipboardSupport(self.video_title_entry)
 
-        # --video_link Label
-        video_link = ttk.Label(self.dialog, text="Link")
+        # -- video_link Label
+        video_link = ttk.Label(self.addvideos_dialog, text="Link")
         video_link.pack(pady=5)
 
         # --video_link Entry
         self.video_link_var = tk.StringVar()
         self.video_link_entry = ttk.Entry(
-            self.dialog, width=60, textvariable=self.video_link_var
+            self.addvideos_dialog, width=60, textvariable=self.video_link_var
         )
         self.video_link_entry.pack()
+        # -- Enable clipboard support for the entry widgets
+        ClipboardSupport(self.video_link_entry)
 
-        # --video_channel Label
-        video_channel_label = ttk.Label(self.dialog, text="Channel")
+        # --video_channel_label
+        video_channel_label = ttk.Label(self.addvideos_dialog, text="Channel")
         video_channel_label.pack(pady=5)
 
         # --video_channel Entry
         self.video_channel_var = tk.StringVar()
         self.video_channel_entry = ttk.Entry(
-            self.dialog, width=30, textvariable=self.video_channel_var
+            self.addvideos_dialog, width=30, textvariable=self.video_channel_var
         )
         self.video_channel_entry.pack()
+        # -- Enable clipboard support for the entry widgets
+        ClipboardSupport(self.video_channel_entry)
 
-        # --video_categories_label Label
-        video_categories_label = ttk.Label(self.dialog, text="Category")
+        # --video_categories Label
+        video_categories_label = ttk.Label(self.addvideos_dialog, text="Category")
         video_categories_label.pack(pady=5)
 
         # --video_categories Combobox
@@ -85,129 +151,124 @@ class AddVideos:
         self.category_var = tk.StringVar(value=categories[0])
 
         self.cb_video_categories = ttk.Combobox(
-            self.dialog, textvariable=self.category_var, values=categories
+            self.addvideos_dialog, textvariable=self.category_var, values=categories
         )
         self.cb_video_categories.pack(pady=5)
-        # DEBUG
-        # messagebox.showinfo(
-        #     "", message=f"add_videos getting categories:{self.category_var.get()}"
-        # )
+
+        # --add_info Checkbutton
+        self.info_var = tk.IntVar()
+        add_info = ttk.Checkbutton(
+            self.addvideos_dialog,
+            text="Additional info",
+            width=12,
+            variable=self.info_var,
+            bootstyle="round-toggle",
+            command=self.add_video_info,
+        )
+        add_info.pack(pady=10)
+
+        ToolTip(
+            add_info,
+            text="Add additional video information or resources",
+            bootstyle="danger",
+        )
+
+        # --add_button Button
         add_button = ttk.Button(
-            self.dialog,
+            self.addvideos_dialog,
             text="Add video",
             command=self._add_video,
         )
+
         add_button.pack(
             pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
-        close_button = ttk.Button(
-            self.dialog,
-            text="Close",
-            command=self.dialog.destroy,
+        ToolTip(
+            add_button,
+            text="Save and close",
+            bootstyle="danger",
         )
+
+        # --close_button Button
+        close_button = ttk.Button(
+            self.addvideos_dialog,
+            text="Cancel",
+            command=self.addvideos_dialog.destroy,
+        )
+
         close_button.pack(
             padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
 
-        self.video_title_entry.focus_set()
-
-        # Enable clipboard operations on Entry widgets
-        self.enable_clipboard()
+        ToolTip(
+            close_button,
+            text="Cancel without saving",
+            bootstyle="danger",
+        )
 
         # Wait until dialog is destroyed
-        self.master.wait_window(self.dialog)
+        self.master.wait_window(self.addvideos_dialog)
 
     def _add_video(self):
         """
-        Validates the inputted video details and adds the new video to the
-        'vide os_table' in the database if all details are valid.
+        Validates the video details and adds the new video to the database.
+
+        If all details are valid, it inserts the video into the 'videos_table'
+        in the database, refreshes the video information in the Treeview,
+        and closes the dialog.
         """
-        _validate_fields = [
+        _fields_to_validate = [
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
             self.category_var.get(),
         ]
-        # DEBUG
-        # messagebox.showinfo("", message=f"add video:{self.category_var.get()}")
-        for validate in _validate_fields:
+
+        for validate in _fields_to_validate:
             if validate == "" or not isinstance(validate, str):
                 messagebox.showerror(
                     title="Empty fields", message="Empty fields not allowed"
                 )
                 return
 
-        # Insert videos
-        self.master.db.insert_video(
+        # -- Insert video in the database
+        self.video_id = self.master.db.insert_video(
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
             self.category_var.get(),
         )
-        # DEBUG
-        # messagebox.showinfo("", message=f"inserted video:{self.category_var.get()}")
+        # -- The video contains additional information
+        if self.info_id:
+            # -- Link video and info in the database
+            self.master.db.insert_video_info(
+                self.video_id,
+                self.info_id,
+            )
 
-        # Refresh the new video information in the Treeview
+            messagebox.showinfo(
+                title="Additional info",
+                message=f"Inserted information to video:{self.video_title}",
+            )
+        # -- Refresh and display the new video in the Treeview
         self.master.read_data(query="all")
 
-        # Close dialog
-        self.dialog.destroy()
+        # -- Close AddVideos dialog
+        self.addvideos_dialog.destroy()
 
-    def enable_clipboard(self) -> None:
-        """
-        Enables clipboard operations on the Entry widgets.
-        """
-        self.popup_menu = Menu(self.dialog, tearoff=0)
-        self.popup_menu.add_command(label="Copy", command=self.copy)
-        self.popup_menu.add_command(label="Cut", command=self.cut)
-        self.popup_menu.add_command(label="Paste", command=self.paste)
+    def add_video_info(self) -> None:
+        """Opens VideoInfo dialog"""
+        info_dialog = VideoInfo()
+        self.addvideos_dialog.wait_window(info_dialog)
 
-        # Bind the right-click event to Entry widgets
-        self.video_title_entry.bind("<Button-3>", self.show_popup_menu)
-        self.video_link_entry.bind("<Button-3>", self.show_popup_menu)
-        self.video_channel_entry.bind("<Button-3>", self.show_popup_menu)
-
-    def show_popup_menu(self, event) -> None:
-        """
-        Displays the popup menu when right-clicked on an Entry widget.
-
-        Args:
-            event: The event object containing information about the event.
-        """
-        self.widget = event.widget
-
-        # Set the focus to the widget
-        self.widget.focus_set()
-
-        # Display the popup menu
-        self.popup_menu.post(event.x_root, event.y_root)
-
-    def copy(self) -> None:
-        """
-        Copies the selected text to the clipboard.
-        """
-        # Get the selected text
-        selected_text = self.widget.selection_get()
-
-        # Set the selected text to the clipboard
-        self.master.clipboard_clear()
-        self.master.clipboard_append(selected_text)
-
-    def cut(self) -> None:
-        """
-        Cuts the selected text and copies it to the clipboard.
-        """
-        self.copy()
-
-        # Delete the selected text
-        self.widget.delete("sel.first", "sel.last")
-
-    def paste(self) -> None:
-        """
-        Pastes the clipboard content at the cursor position in the widget.
-        """
-        with contextlib.suppress(tk.TclError):
-            if clipboard_text := self.master.clipboard_get():
-                # Insert the clipboard content at the current cursor position
-                self.widget.insert("insert", clipboard_text)
+        if (
+            hasattr(info_dialog, "additional_information")
+            and info_dialog.additional_information
+        ):
+            # -- Insert additional information in the database
+            self.info_id = self.master.db.insert_info(
+                info_dialog.additional_information,
+            )
+        # Disable add_info Checkbutton
+        self.info_var.set(0)

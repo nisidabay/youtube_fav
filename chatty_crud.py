@@ -36,19 +36,23 @@ class MyDatabase:
         'videos_table',
         'categories_table',
         'rating_table',
+        'info_table',
         'video_categories_table'
         'video_rating_table'
+        'video_info_table,'
         These tables are used to store video details, categories, ratings and
-        their relationships between videosr, categories and ratings respectively.
+        information.
 
         Returns:
             None
         """
         self.cursor.execute(self.create_videos_table())
         self.cursor.execute(self.create_categories_table())
-        self.cursor.execute(self.create_rating_table())
+        # self.cursor.execute(self.create_rating_table())
+        self.cursor.execute(self.create_info_table())
         self.cursor.execute(self.create_video_categories_table())
         self.cursor.execute(self.create_video_rating_table())
+        self.cursor.execute(self.create_video_info_table())
         self.conn.commit()
 
     def _insert_categories(self) -> None:
@@ -121,7 +125,7 @@ class MyDatabase:
             print(f"An error occurred while fetching channels: {e}")
             return []
 
-    def insert_video(self, title: str, link: str, channel: str, category: str) -> None:
+    def insert_video(self, title: str, link: str, channel: str, category: str) -> int:
         """
         Insert a new video record into the 'videos_table' and 'video_categories_table'.
 
@@ -137,7 +141,7 @@ class MyDatabase:
             category (str): The category the video belongs to.
 
         Returns:
-            None
+            video_id(int)
         """
         try:
             # --Insert into videos_table and get the video_id
@@ -161,6 +165,124 @@ class MyDatabase:
             self.conn.commit()
         except sqlite3.Error as e:
             print(f"An error occurred while inserting video: {e}")
+
+        return video_id
+
+    def insert_info(self, info: str) -> int:
+        """
+        Insert new video information into the 'info_table'
+
+        Args:
+            info (str): The info of the video
+
+        Returns:
+            info_id(int)
+        """
+        try:
+            self.cursor.execute(
+                "INSERT INTO info_table (info_text) VALUES (?)",
+                (info,),
+            )
+
+            info_id = self.cursor.lastrowid
+            self.conn.commit()
+
+        except sqlite3.Error as e:
+            print(f"An error ocurred while inserting video: {e}")
+            # messagebox.showerror(title="Info added", message=f"{info}")
+
+        # messagebox.showinfo(title="Info added", message=f"{info}")
+
+        return info_id
+
+    def get_info_id(self, video_id: int) -> int:
+        """
+        Get the video_id from the 'video_info_table'
+
+        Args:
+            video_id (int): The video_id associated with the info
+
+        Returns:
+            info_id(int)
+        """
+        try:
+            info_id = self.cursor.execute(
+                "SELECT info_id FROM video_info_table WHERE video_id=(?)",
+                (video_id,),
+            )
+
+        except sqlite3.Error as e:
+            print(f"An error ocurred while retrieving info_id: {e}")
+
+        # messagebox.showinfo(title="Info id", message=f"{info_id}")
+        return info_id
+
+    def insert_video_info(self, video_id: str, info_id: str) -> None:
+        """Associates the new video with its info  in the 'video_info_table'."""
+        try:
+            self.cursor.execute(
+                "INSERT INTO video_info_table (video_id, info_id) VALUES (?,?)",
+                (video_id, info_id),
+            )
+            self.conn.commit()
+        except sqlite3.Error as e:
+            print(f"An error ocurred while inserting video: {e}")
+
+        # messagebox.showinfo(title="Linked video-info", message="Linked video-info")
+
+    def delete_video_info(self, video_id: int) -> None:
+        """Delete video information"""
+
+        # -- Start a transaction
+        self.conn.execute("BEGIN TRANSACTION;")
+
+        try:
+            self.cursor.execute(
+                "DELETE FROM video_info_table WHERE video_id=?", (video_id,)
+            )
+            # -- Commit the transaction
+            self.conn.commit()
+
+        except sqlite3.Error:
+            # -- Something went wrong, rollback the transaction
+            # messagebox.showerror(message="Couln't delete video information")
+            self.conn.rollback()
+
+    def delete_info(self, info_id: int) -> None:
+        """Delete info from info_table"""
+
+        # -- Start a transaction
+        self.conn.execute("BEGIN TRANSACTION;")
+
+        try:
+            self.cursor.execute("DELETE FROM info_table WHERE info_id=?", (info_id,))
+
+            # -- Commit the transaction
+            self.conn.commit()
+
+        except sqlite3.Error:
+            # -- Something went wrong, rollback the transaction
+            # messagebox.showerror(message="Couln't delete information")
+            self.conn.rollback()
+
+    def get_info_text(self, video_id: str) -> str:
+        """Get the video information linked to video_id"""
+
+        try:
+            self.cursor.execute(
+                """SELECT info_text 
+                FROM info_table AS info_t
+                WHERE info_t.info_id = (
+                    SELECT vit.info_id
+                    FROM video_info_table AS vit
+                    JOIN info_table AS info_t ON vit.info_id = info_t.info_id
+                    WHERE vit.video_id = ?
+                )""",
+                (video_id,),
+            )
+            return result[0] if (result := self.cursor.fetchone()) else ""
+        except sqlite3.Error as e:
+            print(f"An error occurred while getting video info: {e}")
 
     def get_or_add_category_id(self, category_name: str) -> int:
         """
@@ -623,20 +745,13 @@ class MyDatabase:
 
     def create_videos_table(self) -> str:
         """
-        Return a string representing the SQL command to create the 'videos_table'.
+        This method will create a table called 'videos_table' with the following structure:
 
-        This method returns a SQL command string that when executed will create a table called 'videos_table'
-        with the following structure:
-            - 'video_id': An integer column serving as the primary key. It auto-increments, meaning that each
-                          new row will automatically be assigned an id one greater than the id of the previous row.
+            - 'video_id': An auto-increment integer column serving as the primary key.
             - 'video_title': A text column that must be filled (NOT NULL) containing the title of the video.
             - 'video_link': A text column that must be filled (NOT NULL) containing the link to the video.
             - 'video_channel': A text column that must be filled (NOT NULL) containing the name of the channel
                                the video belongs to.
-            - 'video_info': A text column that gets additional video information such as extended video information and more links. Can be NULL.
-
-        The purpose of this method is to encapsulate the SQL command string creation, keeping the code
-        that actually executes this command cleaner.
 
         Returns:
             str: A SQL command string that creates 'videos_table' if it does not already exist.
@@ -646,24 +761,16 @@ class MyDatabase:
                 video_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 video_title TEXT NOT NULL,
                 video_link TEXT NOT NULL,
-                video_channel TEXT NOT NULL,
-                video_info TEXT
+                video_channel TEXT NOT NULL
             )
             """
 
     def create_categories_table(self) -> str:
         """
-        Return a string representing the SQL command to create the 'categories_table'.
+        This method will create a table named 'categories_table' with the following structure:
 
-        This method returns a SQL command string that when executed will create a table named 'categories_table'
-        with the following structure:
-            - 'category_id': An integer column serving as the primary key. It auto-increments, meaning that each
-                             new row will automatically be assigned an id one greater than the id of the previous row.
-            - 'category_name': A text column that must be filled (NOT NULL) and is unique, indicating that each category
-                               name can only appear once in the table.
-
-        The purpose of this method is to encapsulate the SQL command string creation, keeping the code
-        that actually executes this command cleaner.
+            - 'category_id': An auto-increment integer column serving as the primary key.
+            - 'category_name': A text column that must be filled (NOT NULL) and is unique.
 
         Returns:
             str: A SQL command string that creates 'categories_table' if it does not already exist.
@@ -677,17 +784,9 @@ class MyDatabase:
 
     def create_rating_table(self) -> str:
         """
-        Return a string representing the SQL command to create the 'rating_table'.
-
-        This method returns a SQL command string that when executed will create a table named 'rating_table'
-        with the following structure:
-            - 'rating_id': An integer column serving as the primary key. It auto-increments, meaning that each
-                             new row will automatically be assigned an id one greater than the id of the previous row.
+        This method will create a table named 'rating_table' with the following structure:
+            - 'rating_id': An auto-increment integer column serving as the primary key.
             - 'rating_value': A text column with the value of the rating. Can be NULL.
-
-
-        The purpose of this method is to encapsulate the SQL command string creation, keeping the code
-        that actually executes this command cleaner.
 
         Returns:
             str: A SQL command string that creates 'rating_table' if it does not already exist.
@@ -699,12 +798,28 @@ class MyDatabase:
             )
             """
 
+    def create_info_table(self) -> str:
+        """
+        This method will create a table named 'info_table'.
+
+        with the following structure:
+            - 'info_id': An auto-increment integer column serving as the primary key.
+            - 'info_text': A text column with the value of the info. Can be NULL.
+
+        Returns:
+            str: A SQL command string that creates 'info_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS info_table (
+                info_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                info_text TEXT
+            )
+            """
+
     def create_video_categories_table(self) -> str:
         """
-        Return a string representing the SQL command to create the 'video_categories_table'.
+        This method will create a table named 'video_categories_table'.
 
-        This method returns a SQL command string that when executed will create a table named 'video_categories_table'
-        with the following structure:
             - 'video_id': An integer column that serves as a foreign key, referencing the 'video_id' column in
                           the 'videos_table'.
             - 'category_id': An integer column that also serves as a foreign key, referencing the 'category_id'
@@ -712,9 +827,6 @@ class MyDatabase:
             - The primary key of the table is a composite of both 'video_id' and 'category_id', ensuring that
               each combination of a specific video and category is unique.
 
-        The purpose of this table is to create a many-to-many relationship between the 'videos_table' and
-        'categories_table'. This allows for one video to be associated with many categories and one category
-        to be associated with many videos.
 
         Returns:
             str: A SQL command string that creates 'video_categories_table' if it does not already exist.
@@ -731,20 +843,15 @@ class MyDatabase:
 
     def create_video_rating_table(self) -> str:
         """
-        Return a string representing the SQL command to create the 'video_rating_table'.
+        This method will create a table named 'video_rating_table'.
 
-        This method returns a SQL command string that when executed will create a table named 'video_rating_table'
-        with the following structure:
-            - 'video_id': An integer column that serves as a foreign key, referencing the 'video_id' column in
+            - 'video_id': An auto-increment integer column that serves as a foreign key, referencing the 'video_id' column in
                           the 'videos_table'.
             - 'rating_id': An integer column that also serves as a foreign key, referencing the 'rating_id'
                              column in the 'rating_table'.
             - The primary key of the table is a composite of both 'video_id' and 'rating_id', ensuring that
               each combination of a specific video and rating is unique.
 
-        The purpose of this table is to create a many-to-many relationship between the 'videos_table' and
-        'rating_table'. This allows for one video to be associated with many ratings and ratings
-        to be associated with many videos.
 
         Returns:
             str: A SQL command string that creates 'video_categories_table' if it does not already exist.
@@ -759,9 +866,36 @@ class MyDatabase:
             )
             """
 
+    def create_video_info_table(self) -> str:
+        """
+        This method will create a table named 'video_info_table'.
+
+            - 'video_id': An auto-increment integer column that serves as a foreign key, referencing the 'video_id' column in
+                          the 'videos_table'.
+            - 'info_id': An integer column that also serves as a foreign key, referencing the 'info_id'
+                             column in the 'info_table'.
+            - The primary key of the table is a composite of both 'video_id' and 'info_id', ensuring that
+              each combination of a specific video and rating is unique.
+
+        The purpose of this table is to create a one-to-one relationship between the 'videos_table' and
+        'info_table'.
+
+        Returns:
+            str: A SQL command string that creates 'video_categories_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS video_info_table (
+                video_id INTEGER,
+                info_id INTEGER,
+                PRIMARY KEY (video_id, info_id),
+                FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
+                FOREIGN KEY (info_id) REFERENCES info_table (info_id)
+            )
+            """
+
 
 if __name__ == "__main__":
-    # --This for creating initial default categories that can be later be
+    # --This is for creating initial default categories that can later be
     # deleted with the modify_categories module inside the GUI.
 
     db = MyDatabase()
