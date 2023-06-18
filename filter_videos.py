@@ -95,10 +95,10 @@ class FilterVideos:
 
         if self.radios_var.get() == 1:
             category = self.category_var.get()
-            self.master.read_data("category", category)
+            self.master.update_data("category", category)
         elif self.radios_var.get() == 2:
             channel = self.channel_var.get()
-            self.master.read_data("channel", channel)
+            self.master.update_data("channel", channel)
 
     def enable_combobox(self) -> None:
         """Switch between comboboxes"""

@@ -256,7 +256,7 @@ class AddVideos:
             )
 
         # -- Refresh and display the new video in the Treeview
-        self.master.read_data(query="all")
+        self.master.update_data(query="all")
 
         # -- Close AddVideos dialog
         self.addvideos_dialog.destroy()
