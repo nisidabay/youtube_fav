@@ -26,8 +26,10 @@ class MakeGui(ttk.Window):
 
     def __init__(self) -> None:
         """
-        Initializes the application, including setting up the database and creating
-        the widgets for the GUI.
+        Initializes the application, setti up the database and creates the widgets.
+
+        Returns:
+            None
         """
 
         super().__init__(themename="solar")
@@ -53,8 +55,10 @@ class MakeGui(ttk.Window):
 
     def create_widgets(self) -> None:
         """
-        Creates and packs all the widgets (frames, buttons, treeview etc.) for
-        the GUI.
+        Creates and packs all the widgets.
+
+        Returns:
+            None
         """
         # -- frames
         buttons_frame = ttk.Frame(self)
@@ -73,7 +77,7 @@ class MakeGui(ttk.Window):
             bootstyle="primary",
         )
 
-        self.treeview.heading("#0", text="", anchor=tk.W)
+        # self.treeview.heading("#0", text="", anchor=tk.W)
         self.treeview.heading("video_id", text="Video", anchor=tk.W)
         self.treeview.heading("video_title", text="Title", anchor=tk.W)
         self.treeview.heading("video_link", text="Youtube Link", anchor=tk.W)
@@ -103,7 +107,6 @@ class MakeGui(ttk.Window):
             buttons_frame,
             text="Add video",
             width=12,
-            # command=lambda: threading.Thread(target=self.add_videos()).start(),
             command=self.add_videos,
         )
         self.add_button.pack(pady=10)
@@ -160,7 +163,7 @@ class MakeGui(ttk.Window):
             buttons_frame,
             text="Refresh",
             width=12,
-            command=self.read_data,
+            command=self.update_data,
         )
         self.read_button.pack(pady=10)
         ToolTip(
@@ -232,16 +235,19 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
-        # -- Refresh the data to display
-        self.read_data()
+        # -- Update the data to display
+        self.update_data()
 
-    def read_data(self, query: str = "all", query_arg: str = "") -> None:
+    def update_data(self, query: str = "all", query_arg: str = "") -> None:
         """
-        Fetches data from the database based on the provided query arguments and updates the treeview to display the data.
+        Updates the data to be display based on the query.
 
         Args:
-            query (str, optional): Determines the type of database query to perform. Default is 'all'.
-            query_arg (str, optional): Argument for the database query if required. Default is an empty string.
+            query (str, optional): Determines the type of query to perform. Default is 'all'.
+            query_arg (str, optional): Argument for the query if required. Default is an empty string.
+
+        Returns:
+            None
         """
 
         if query == "all":
@@ -252,7 +258,7 @@ class MakeGui(ttk.Window):
             self.query_videos = self.db.filter_videos_by_channel(query_arg)
         else:
             messagebox.showwarning(
-                title="No records", message="Database contains no videos."
+                title="No videos found", message="Database contains no videos."
             )
             return
 
@@ -261,6 +267,9 @@ class MakeGui(ttk.Window):
     def _update_treeview(self) -> None:
         """
         Update the treeview to display videos based on the queries
+
+        Returns:
+            None
         """
 
         # -- Delete fields from treeview
@@ -269,10 +278,10 @@ class MakeGui(ttk.Window):
 
         if self.query_videos:
             for video in self.query_videos:
-                video_id = video["video_id"]
-                title = video["title"]
-                link = video["link"]
-                channel = video["channel"]
+                video_id: str = video["video_id"]
+                title: str = video["title"]
+                link: str = video["link"]
+                channel: str = video["channel"]
                 self.treeview.insert(
                     "", tk.END, values=(video_id, title, link, channel)
                 )
@@ -282,7 +291,11 @@ class MakeGui(ttk.Window):
             )
 
     def show_popup_menu(self, event) -> None:
-        """Create a context menu"""
+        """Create a context menu.
+
+        Returns:
+            None
+        """
 
         self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(label="Add video", command=self.add_videos)
@@ -294,11 +307,19 @@ class MakeGui(ttk.Window):
     def add_videos(self) -> None:
         """
         Show a dialog box to insert videos
+
+        Returns:
+            None
         """
         AddVideos(self)
 
     def delete_video(self) -> None:
-        """Delete the selected videos from the database"""
+        """
+        Delete the selected videos from the database
+
+        Returns:
+            None
+        """
 
         selected_videos = self.treeview.selection()
         num_videos_to_delete = len(selected_videos)
@@ -330,11 +351,14 @@ class MakeGui(ttk.Window):
                 self.db.delete_info(info_id)
                 self.db.delete_video_info(video_id)
 
-        self.read_data()
+        self.update_data()
 
     def modify_selected_video(self) -> None:
         """
         Modify the selected video in the treeview.
+
+        Returns:
+            None
         """
 
         if selected_item := self.treeview.selection():
@@ -356,20 +380,32 @@ class MakeGui(ttk.Window):
             video_data (tuple): A tuple containing the data for the video to modify.
 
         Returns:
-            None.
+            None
         """
         ModifyVideos(self, video_data)
 
     def filter_videos(self) -> None:
-        """Filter videos on Category or Channel"""
+        """Filter videos on Category or Channel
+
+        Returns:
+            None
+        """
         FilterVideos(self)
 
     def modify_categories(self) -> None:
-        """Add or delete categories"""
+        """Add or delete categories
+
+        Returns:
+            None
+        """
         ModifyCategories(self)
 
     def preview_video(self) -> None:
-        """Show video in the webbrowser"""
+        """Show video in the webbrowser
+
+        Returns:
+            None
+        """
 
         if selected_item := self.treeview.selection():
             video_link = self._get_video_link(selected_item)
@@ -386,7 +422,12 @@ class MakeGui(ttk.Window):
             messagebox.showerror("Error", "Failed to preview video")
 
     def mail_video(self) -> None:
-        """Mail the video link"""
+        """Mail the video link
+
+        Returns:
+            None
+
+        """
 
         if selected_item := self.treeview.selection():
             video_link = self._get_video_link(selected_item)
@@ -415,7 +456,11 @@ class MakeGui(ttk.Window):
         return self.video_link
 
     def swap_theme(self) -> None:
-        """Change the application appearance"""
+        """Change the application appearance
+
+        Returns:
+            None
+        """
 
         style = ttk.Style()
         if self.swap_var.get():
