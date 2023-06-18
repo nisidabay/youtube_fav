@@ -166,7 +166,9 @@ class ModifyVideos:
         # --store all the categories available
         categories = self.master.db._show_categories()
         self.cb_video_categories = ttk.Combobox(
-            self.modifyvideos_dialog, textvariable=self.category_var, values=categories
+            self.modifyvideos_dialog,
+            textvariable=self.category_var,
+            values=categories,
         )
         self.cb_video_categories.pack(pady=5)
 
