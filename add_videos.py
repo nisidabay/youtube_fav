@@ -150,6 +150,8 @@ class AddVideos:
         self.cb_video_categories = ttk.Combobox(
             self.addvideos_dialog, textvariable=self.category_var, values=categories
         )
+        # Set default value
+        self.cb_video_categories.current(0)
         self.cb_video_categories.pack(pady=5)
 
         # --add_info Checkbutton
