@@ -5,18 +5,12 @@ from tkinter import messagebox
 
 
 class MyDatabase:
-    """Manage the sqlite3 database"""
+    """Manage the sqlite3 'videos.db'"""
 
     def __init__(self) -> None:
         """
-        Initialize the database connection and cursor, and create the necessary
+        Initialize the 'videos.db' connection and cursor, and create the necessary
         tables.
-
-        This method is responsible for establishing a connection with the SQLite
-        database 'videos.db'.
-        It initializes a cursor that can be used to execute SQL statements.
-        Then, it calls the method to create the necessary tables. Finally, it
-        inserts the initial categories.
 
         Returns:
             None
@@ -30,18 +24,7 @@ class MyDatabase:
 
     def create_tables(self) -> None:
         """
-        Create tables in the database.
-
-        This method creates:
-        'videos_table',
-        'categories_table',
-        'rating_table',
-        'info_table',
-        'video_categories_table'
-        'video_rating_table'
-        'video_info_table,'
-        These tables are used to store video details, categories, ratings and
-        information.
+        Create tables in the 'videos.db'.
 
         Returns:
             None
@@ -51,17 +34,13 @@ class MyDatabase:
         # self.cursor.execute(self.create_rating_table())
         self.cursor.execute(self.create_info_table())
         self.cursor.execute(self.create_video_categories_table())
-        self.cursor.execute(self.create_video_rating_table())
+        # self.cursor.execute(self.create_video_rating_table())
         self.cursor.execute(self.create_video_info_table())
         self.conn.commit()
 
     def _insert_categories(self) -> None:
         """
-        Insert initial default categories into the 'categories_table' in the database.
-
-        This method populates the 'categories_table' with a predefined list of
-        categories. It uses the 'INSERT OR IGNORE' statement to ensure that no
-        duplicate entries are created.
+        Insert initial default categories into the 'categories_table' in the 'videos.db'.
 
         Returns:
             None
@@ -99,10 +78,10 @@ class MyDatabase:
 
     def _show_categories(self) -> list:
         """
-        Fetch and return all distinct categories from the 'categories_table' in the database.
+        Fetch and return all distinct categories from the 'categories_table' in the 'videos.db'.
 
         Returns:
-            list: A sorted list of unique category names. Returns an empty list if any error occurs.
+            list: A sorted list of unique category names or empty list.
         """
         try:
             self.cursor.execute("SELECT DISTINCT category_name FROM categories_table")
@@ -113,10 +92,10 @@ class MyDatabase:
 
     def _show_channels(self) -> list:
         """
-        Fetch and return all distinct channels from the 'videos_table' in the database.
+        Fetch and return all distinct channels from the 'videos_table' in the 'videos.db'.
 
         Returns:
-            list: A sorted list of unique channel names. Returns an empty list if any error occurs.
+            list: A sorted list of unique channel names or empty list.
         """
         try:
             self.cursor.execute("SELECT DISTINCT video_channel FROM videos_table")
@@ -125,14 +104,11 @@ class MyDatabase:
             print(f"An error occurred while fetching channels: {e}")
             return []
 
-    def insert_video(self, title: str, link: str, channel: str, category: str) -> int:
+    def insert_video(
+        self, title: str, link: str, channel: str, category: str
+    ) -> int | None:
         """
         Insert a new video record into the 'videos_table' and 'video_categories_table'.
-
-        The method first inserts the new video into 'videos_table'. Then it
-        inserts the category into 'categories_table', if it doesn't already
-        exist there.
-        Finally, it associates the new video with its categories in the 'video_categories_table'.
 
         Args:
             title (str): The title of the video.
@@ -141,8 +117,9 @@ class MyDatabase:
             category (str): The category the video belongs to.
 
         Returns:
-            video_id(int)
+            int: video_id or None if an error occurs.
         """
+
         try:
             # --Insert into videos_table and get the video_id
             self.cursor.execute(
@@ -153,22 +130,22 @@ class MyDatabase:
             video_id: int | None = self.cursor.lastrowid
 
             category_id = self.get_or_add_category_id(category)
-            # DEBUG
-            # messagebox.showinfo("", message=f"insert_video category:{category}")
-            # messagebox.showinfo("", message=f"insert_video category_id{category_id}")
 
-            self.cursor.execute(
+            result = self.cursor.execute(
                 "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
                 (video_id, category_id),
             )
 
             self.conn.commit()
+            if result is not None:
+                return video_id
+
         except sqlite3.Error as e:
             print(f"An error occurred while inserting video: {e}")
 
-        return video_id
+        return None
 
-    def insert_info(self, info: str) -> int:
+    def insert_info(self, info: str) -> int | None:
         """
         Insert new video information into the 'info_table'
 
@@ -176,7 +153,7 @@ class MyDatabase:
             info (str): The info of the video
 
         Returns:
-            info_id(int)
+            info_id(int) or None if an error occurs.
         """
         try:
             self.cursor.execute(
@@ -186,39 +163,52 @@ class MyDatabase:
 
             info_id = self.cursor.lastrowid
             self.conn.commit()
+            if info_id is not None:
+                return info_id
 
         except sqlite3.Error as e:
-            print(f"An error ocurred while inserting video: {e}")
-            # messagebox.showerror(title="Info added", message=f"{info}")
+            print(f"An error ocurred while inserting info_text: {e}")
 
-        # messagebox.showinfo(title="Info added", message=f"{info}")
+        return None
 
-        return info_id
-
-    def get_info_id(self, video_id: int) -> int:
+    def get_info_id(self, video_id: int) -> int | None:
         """
-        Get the video_id from the 'video_info_table'
+        Get the info_id from the 'video_info_table'
 
         Args:
             video_id (int): The video_id associated with the info
 
         Returns:
-            info_id(int)
+            info_id(int) or None if an error occurs.
         """
         try:
-            info_id = self.cursor.execute(
-                "SELECT info_id FROM video_info_table WHERE video_id=(?)",
+            self.cursor.execute(
+                "SELECT info_id FROM video_info_table WHERE video_id=?",
                 (video_id,),
             )
+            result = self.cursor.fetchone()
+
+            if result is not None:
+                return result[0]
 
         except sqlite3.Error as e:
-            print(f"An error ocurred while retrieving info_id: {e}")
+            messagebox.showinfo(
+                message=f"An error occurred while retrieving info_id: {e}"
+            )
+            print(f"An error occurred while retrieving info_id: {e}")
 
-        # messagebox.showinfo(title="Info id", message=f"{info_id}")
-        return info_id
+        return None
 
-    def insert_video_info(self, video_id: str, info_id: str) -> None:
-        """Associates the new video with its info  in the 'video_info_table'."""
+    def insert_video_info(self, video_id: int, info_id: int) -> None:
+        """Link the video with its info_id in the 'video_info_table'.
+
+        Args:
+            video_id (int): The id of the video.
+            info_id (int): The id of the info.
+
+        Returns:
+            None
+        """
         try:
             self.cursor.execute(
                 "INSERT INTO video_info_table (video_id, info_id) VALUES (?,?)",
@@ -226,12 +216,20 @@ class MyDatabase:
             )
             self.conn.commit()
         except sqlite3.Error as e:
-            print(f"An error ocurred while inserting video: {e}")
-
-        # messagebox.showinfo(title="Linked video-info", message="Linked video-info")
+            print(f"An error ocurred while linking video_id and info_id: {e}")
+            messagebox.showinfo(
+                title="Failed to Link video_info", message=f"Linked video-info{e}"
+            )
 
     def delete_video_info(self, video_id: int) -> None:
-        """Delete video information"""
+        """Delete video_id from 'video_info_table'
+
+        Args:
+            video_id (int)
+
+        Returns:
+            None
+        """
 
         # -- Start a transaction
         self.conn.execute("BEGIN TRANSACTION;")
@@ -245,11 +243,21 @@ class MyDatabase:
 
         except sqlite3.Error:
             # -- Something went wrong, rollback the transaction
-            # messagebox.showerror(message="Couln't delete video information")
+            messagebox.showerror(
+                title="Delete video_info",
+                message="Couln't delete video_id from video_info_table",
+            )
             self.conn.rollback()
 
     def delete_info(self, info_id: int) -> None:
-        """Delete info from info_table"""
+        """Delete info_id from 'info_table'
+
+        Args:
+            info_id: (int)
+
+        Returns:
+            None
+        """
 
         # -- Start a transaction
         self.conn.execute("BEGIN TRANSACTION;")
@@ -262,11 +270,20 @@ class MyDatabase:
 
         except sqlite3.Error:
             # -- Something went wrong, rollback the transaction
-            # messagebox.showerror(message="Couln't delete information")
+            messagebox.showerror(
+                title="Delete info_id", message="Couln't delete info_id"
+            )
             self.conn.rollback()
 
     def get_info_text(self, video_id: str) -> str:
-        """Get the video information linked to video_id"""
+        """Get the video information linked to video_id
+
+        Args:
+            video_id (int)
+
+        Returns:
+            info_text (str)
+        """
 
         try:
             self.cursor.execute(
@@ -283,6 +300,7 @@ class MyDatabase:
             return result[0] if (result := self.cursor.fetchone()) else ""
         except sqlite3.Error as e:
             print(f"An error occurred while getting video info: {e}")
+        return ""
 
     def get_or_add_category_id(self, category_name: str) -> int:
         """
@@ -318,7 +336,8 @@ class MyDatabase:
         )
 
         self.conn.commit()
-        return self.cursor.lastrowid
+        if self.cursor.lastrowid:
+            return self.cursor.lastrowid
 
     def get_category_id(self, category_name: str) -> int:
         """
@@ -336,9 +355,8 @@ class MyDatabase:
         )
         category_id = self.cursor.fetchone()
 
-        if category_id is not None:
-            # -- Category already exists, get its category_id
-            return category_id[0]
+        # -- Category already exists, get its category_id
+        return category_id[0]
 
     def get_video_title_by_category(self, category_name: str) -> list:
         """
@@ -352,19 +370,21 @@ class MyDatabase:
         """
 
         self.cursor.execute(
-            "SELECT videos_table.video_title FROM videos_table "
-            "JOIN video_categories_table ON videos_table.video_id = video_categories_table.video_id "
-            "JOIN categories_table ON video_categories_table.category_id = categories_table.category_id "
-            "WHERE categories_table.category_name = ?",
+            """
+            SELECT vt.video_title
+            FROM videos_table vt
+            JOIN video_categories_table vc ON vt.video_id = vc.video_id
+            JOIN categories_table ct ON vc.category_id = ct.category_id
+            WHERE ct.category_name = ?""",
             (category_name,),
         )
         return self.cursor.fetchall()
 
     def update_video(
-        self, video_id, title: str, link: str, channel: str, category: str
+        self, video_id: int, title: str, link: str, channel: str, category: str
     ) -> None:
         """
-        Update a video's details in the 'videos_table' and associated categories
+        Update a video's details in the 'videos_table' and it's categories
         in the 'video_categories_table'.
 
         This function updates the title, link, and channel of a video in the
@@ -379,6 +399,8 @@ class MyDatabase:
             channel (str): The new channel for the video.
             categories (str): The new category for the video.
 
+        Returns:
+            None
         """
         # -- VIDEOS_TABLE
         if title:
@@ -416,10 +438,10 @@ class MyDatabase:
         Args:
             video_id (int): The ID of the video for which to update the categories.
             categories (str): A category for the video.
+
+        Returns:
+            None
         """
-        # DEBUG
-        # messagebox.showinfo("", message=f"category is: {category}")
-        # messagebox.showinfo("", message=f"type category is: {type(category)}")
         try:
             self._update_video_categories_table(video_id, category)
         except sqlite3.Error as e:
@@ -429,6 +451,13 @@ class MyDatabase:
         """
         Update the category in the 'video_categories_table' when the user modify
         the category.
+
+        Args:
+            video_id (int): The ID of the video for which to update the categories.
+            categories (str): A category for the video.
+
+        Returns:
+            None
         """
         # -- Get the current category_id associated with the video
         self.cursor.execute(
@@ -440,16 +469,13 @@ class MyDatabase:
         if ct_current_category_id := self.get_or_add_category_id(category):
             if vct_current_category_id is None:
                 # --For some reason the vct_current_category_id is NULL
+                # --Maybe it was insert manually
                 self.cursor.execute(
                     "UPDATE video_categories_table SET category_id=? WHERE video_id=?",
                     (ct_current_category_id, video_id),
                 )
                 self.conn.commit()
-                # DEBUG
-                # messagebox.showinfo(
-                #     "",
-                #     message=f"updated video_categories_table: {ct_current_category_id}",
-                # )
+
             elif vct_current_category_id != ct_current_category_id:
                 # --The user has modify the category of the video
                 self.cursor.execute(
@@ -457,31 +483,24 @@ class MyDatabase:
                     (ct_current_category_id, video_id, vct_current_category_id),
                 )
                 self.conn.commit()
-                # DEBUG
-                # messagebox.showinfo(
-                #     "",
-                #     message=f"updated video_categories_table: {ct_current_category_id}",
-                # )
 
     def delete_video(self, video_id: int) -> None:
         """
-        Delete a video record from both 'video_categories_table' and 'videos_table'.
-
-        This method deletes the record corresponding to the specified video_id from both
-        'video_categories_table' and 'videos_table' in a single transaction. The operation
-        is atomic: if deletion fails in one table, the changes to the other table will be
-        rolled back, maintaining data integrity.
+        Delete a video from both 'video_categories_table' and 'videos_table'.
 
         Args:
             video_id (int): The ID of the video to be deleted.
 
         Raises:
             sqlite3.Error: If an error occurs while deleting the video. The exception
-            is caught and logged, and the transaction is rolled back.
+            is caught and the transaction is rolled back.
+
+        Return:
+            None
         """
         try:
             # -- Start a transaction
-            self.conn.execute("BEGIN TRANSACTION;")
+            self.conn.execute("BEGIN TRANSACTION")
 
             # -- Delete from video_categories_table
             self.cursor.execute(
@@ -512,24 +531,23 @@ class MyDatabase:
         """
         return self._delete_category(category_id)
 
-    def _delete_category(self, category_id):  # sourcery skip: extract-method
+    def _delete_category(self, category_id: int) -> bool:
+        # sourcery skip: extract-method
         """
         Delete a category from both 'video_categories_table' and 'categories_table'.
-
-        This method deletes the category from both 'video_categories_table' and
-        'categories_table' in a single transaction.
-        The operation is atomic: if deletion fails in one table, the changes to
-        the other table will be rolled back, maintaining data integrity.
 
         Args:
             category_id (int): The ID of the category to be deleted.
 
         Raises:
             sqlite3.Error: If an error occurs while deleting the video. The exception
-            is caught and logged, and the transaction is rolled back.
+            is caught and the transaction is rolled back.
+
+        Returns:
+            True if the category has been removed, False otherwise
         """
         # -- Start a transaction
-        self.conn.execute("BEGIN TRANSACTION;")
+        self.conn.execute("BEGIN TRANSACTION")
 
         try:
             # -- Check if the category has a video associated to it
@@ -539,6 +557,7 @@ class MyDatabase:
             )
             cat_has_video = self.cursor.fetchall()
             if len(cat_has_video) > 0:
+                # -- There are videos linked with this category
                 raise sqlite3.Error
 
             # -- Delete from video_categories_table
@@ -566,24 +585,18 @@ class MyDatabase:
         """
         Retrieve video records from the 'videos_table' optionally filtered by a specific video_id.
 
-        If video_id is provided, the function returns a list with only that specific video's data;
-        if it's not provided, the function returns a list of all videos in the database.
-
-        The method returns a list of dictionaries. Each dictionary represents a video and contains
-        the following keys: video_id, title, link, channel, and categories.
-        The categories key holds a list of all categories associated with that video.
-
         Args:
             video_id (Optional[int]): The ID of the video to retrieve. If None, retrieves all videos.
 
+        Raises:
+            sqlite3.Error: If an error occurs during the 'videos.db' operations. The error is logged
+            and an empty list is returned.
+
         Returns:
-            List[Dict[str, Union[int, str, List[str]]]]: A list of dictionaries representing videos.
+            List[dict]: A list of dictionaries representing videos.
+
             Each dictionary contains the keys: video_id (int), title (str), link (str), channel (str),
             and categories (List[str]).
-
-        Raises:
-            sqlite3.Error: If an error occurs during the database operations. The error is logged
-            and an empty list is returned.
         """
         if video_id is None:
             self.cursor.execute("SELECT * FROM videos_table")
@@ -608,19 +621,19 @@ class MyDatabase:
 
         return videos
 
-    def get_video_categories(self, video_id) -> list:
+    def get_video_categories(self, video_id: int) -> list:
         """
         Retrieve the category names associated with a specific video by its video_id.
 
         Args:
-            video_id (int): The ID of the video for which to retrieve the associated categories.
+            video_id (int)
+
+        Raises:
+            sqlite3.Error: If an error occurs during the 'videos.db' operations. The error is logged
+            and an empty list is returned.
 
         Returns:
             List[str]: A list of category names associated with the provided video_id.
-
-        Raises:
-            sqlite3.Error: If an error occurs during the database operations. The error is logged
-            and an empty list is returned.
         """
 
         self.cursor.execute(
@@ -640,17 +653,13 @@ class MyDatabase:
         """
         Retrieve videos associated with a specific category name.
 
-        This method queries the 'categories_table' to retrieve the ID of the
-        provided category_name, then retrieves the videos associated with this
-        category ID from 'videos_table'.
-
         Args:
             category_name (str): The name of the category to filter videos by.
 
         Returns:
-            list: A list of dictionaries, where each dictionary contains information about a video:
-                  'video_id', 'title', 'link', and 'channel'. If no videos are associated with the
-                  provided category_name, the function returns an empty list.
+            list[dict]: A list of dictionaries, where each dictionary contains
+            information about a video: 'video_id', 'title', 'link', and 'channel'.
+            If no videos are associated returns an empty list.
         """
 
         category_id = self.get_or_add_category_id(category_name)
@@ -669,26 +678,20 @@ class MyDatabase:
         """
         Retrieve videos associated with a specific channel name.
 
-        This method queries the 'videos_table' to retrieve videos associated with the provided video_channel.
-
-        This method suppresses TypeError exceptions, which may arise if the video channel does not exist
-        in 'videos_table'. The suppression is intended to handle cases where the channel might
-        be manually inserted and not yet exist in 'videos_table'.
-
         Args:
             video_channel (str): The name of the video channel to filter videos by.
 
-        Returns:
-            list: A list of dictionaries, where each dictionary contains information about a video:
-                  'video_id', 'title', 'link', and 'channel'. If no videos are associated with the
-                  provided video_channel, the function returns an empty list.
-
         Raises:
-            sqlite3.Error: If an error occurs during the database operations. The error is logged
+            sqlite3.Error: If an error occurs during the 'videos.db' operations. The error is logged
             and an empty list is returned.
+
+        Returns:
+            list[dict]: A list of dictionaries, where each dictionary contains information about a video:
+                  'video_id', 'title', 'link', and 'channel'.
+                  If no videos are associated the function returns an empty list.
         """
         # -- Supress errors. The channel maybe inserted manually and does not
-        # exist
+        # -- exist
         with contextlib.suppress(TypeError):
             videos_by_channel = self.cursor.execute(
                 """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
@@ -700,33 +703,21 @@ class MyDatabase:
 
     def _filtered_videos_list(self, filtered_videos: list) -> list:
         """
-        Construct a list of dictionaries representing videos filtered by category
+        Retrieves a list of dictionaries representing videos filtered by category
         or channel.
-
-        This method takes a list of tuples representing videos (each tuple contains
-        a video_id, title, link, and channel), and converts them into a list of
-        dictionaries for easier usage.
-
-        This method suppresses TypeError exceptions which may arise if the
-        category or channel does not exist. The suppression is intended to
-        handle cases where the category or channel might not yet exist in the
-        corresponding tables.
 
         Args:
             filtered_videos (list): A list of tuples, each containing information about a video.
                                     Each tuple consists of video_id, title, link, and channel.
+        Raises:
+            TypeError: If category or channel might not yet exist in the 'videos.db'.
 
         Returns:
-            list: A list of dictionaries, each representing a video. Each dictionary contains
-                  'video_id', 'title', 'link', and 'channel'. If no videos are in the provided list,
-                  the function returns an empty list.
-
-        Raises:
-            TypeError: This error is suppressed to handle cases where a category
-                       or channel might not yet exist in the database.
+            list: A list of dictionaries containing 'video_id', 'title', 'link'
+            and 'channel'.
+                  If no videos are in the provided list the function returns an empty list.
         """
         # -- Supress errors. The category or channel might not exist
-
         with contextlib.suppress(TypeError):
             if filtered_videos:
                 videos = []
