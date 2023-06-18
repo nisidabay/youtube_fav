@@ -318,12 +318,17 @@ class MakeGui(ttk.Window):
         ):
             return
 
+        # Store the video_id
         videos_to_delete = [
             self.treeview.item(video)["values"][0] for video in selected_videos
         ]
 
-        for video in videos_to_delete:
-            self.db.delete_video(video)
+        # Delete the video and related information from the database
+        for video_id in videos_to_delete:
+            self.db.delete_video(video_id)
+            if info_id := self.db.get_info_id(video_id):
+                self.db.delete_info(info_id)
+                self.db.delete_video_info(video_id)
 
         self.read_data()
 
