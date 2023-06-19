@@ -351,6 +351,11 @@ class MakeGui(ttk.Window):
                 self.db.delete_info(info_id)
                 self.db.delete_video_info(video_id)
 
+        # -- Video deleted
+        messagebox.showinfo(
+            title=f"{video_plural.capitalize()} deleted.",
+            message=f"{num_videos_to_delete} {video_plural} Deleted",
+        )
         self.update_data()
 
     def modify_selected_video(self) -> None:
