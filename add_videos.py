@@ -258,6 +258,11 @@ class AddVideos:
         # -- Refresh and display the new video in the Treeview
         self.master.update_data(query="all")
 
+        # -- Video added
+        messagebox.showinfo(
+            title="Video added",
+            message="New video has been added",
+        )
         # -- Close AddVideos dialog
         self.addvideos_dialog.destroy()
 
