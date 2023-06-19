@@ -1,6 +1,7 @@
 # type: ignore
 import tkinter as tk
 import ttkbootstrap as ttk
+from ttkbootstrap.tooltip import ToolTip
 
 
 class FilterVideos:
@@ -49,6 +50,11 @@ class FilterVideos:
             command=self.enable_combobox,
         )
         self.rb_category.grid(row=0, column=0, sticky=tk.W, padx=10)
+        ToolTip(
+            self.rb_category,
+            text="Filter by category",
+            bootstyle="danger",
+        )
 
         # -- Combobox category. Enable by default
         self.cb_category = ttk.Combobox(
@@ -68,6 +74,11 @@ class FilterVideos:
             command=self.enable_combobox,
         )
         self.rb_channel.grid(row=1, column=0, sticky=tk.W, padx=10)
+        ToolTip(
+            self.rb_channel,
+            text="Filter by channel",
+            bootstyle="danger",
+        )
 
         # -- Combobox channel. Disabled by default
         self.cb_channel = ttk.Combobox(
@@ -83,12 +94,22 @@ class FilterVideos:
             self.filter_dialog, text="Select", command=self.selection
         )
         self.btn_select.grid(row=3, column=0, columnspan=1, padx=5, pady=15)
+        ToolTip(
+            self.btn_select,
+            text="Apply selected filter",
+            bootstyle="danger",
+        )
 
         # -- Button close
         self.btn_close = ttk.Button(
             self.filter_dialog, text="Close", command=self.close
         )
         self.btn_close.grid(row=3, column=1, padx=5, pady=15, sticky=tk.E)
+        ToolTip(
+            self.btn_close,
+            text="Close filter dialog",
+            bootstyle="danger",
+        )
 
     def selection(self) -> None:
         """Applies the selected filter and updates the main application's treeview."""
