@@ -265,6 +265,11 @@ class ModifyVideos:
         # -- Refresh and display the new video in the Treeview
         self.master.update_data(query="all")
 
+        # -- Video modified
+        messagebox.showinfo(
+            title="Information modified",
+            message="The video information has been modified",
+        )
         # -- Close AddVideos dialog
         self.modifyvideos_dialog.destroy()
 
