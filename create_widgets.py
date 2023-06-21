@@ -11,6 +11,7 @@ from tkinter import messagebox
 from chatty_crud import MyDatabase
 from modify_videos import ModifyVideos
 from filter_videos import FilterVideos
+from rate_videos import RateVideo
 from add_videos import AddVideos
 from modify_categories import ModifyCategories
 from mail_video import MailVideo
@@ -72,7 +73,13 @@ class MakeGui(ttk.Window):
 
         self.treeview = ttk.Treeview(
             main_frame,
-            columns=("video_id", "video_title", "video_link", "video_channel"),
+            columns=(
+                "video_id",
+                "video_title",
+                "video_link",
+                "video_channel",
+                "video_rating",
+            ),
             show="headings",
             bootstyle="primary",
         )
@@ -81,7 +88,8 @@ class MakeGui(ttk.Window):
         self.treeview.heading("video_id", text="Video", anchor=tk.W)
         self.treeview.heading("video_title", text="Title", anchor=tk.W)
         self.treeview.heading("video_link", text="Youtube Link", anchor=tk.W)
-        self.treeview.heading("video_channel", text="Youtube Channel", anchor=tk.W)
+        self.treeview.heading("video_channel", text="Channel", anchor=tk.W)
+        self.treeview.heading("video_rating", text="Rating", anchor=tk.W)
 
         # -- Configure the behaviour of the columns. This is nor really
         #    necessary for the treeview to work
@@ -98,10 +106,16 @@ class MakeGui(ttk.Window):
             "video_channel", width=150, minwidth=50, anchor=tk.W, stretch=True
         )
 
+        self.treeview.column(
+            "video_rating", width=150, minwidth=50, anchor=tk.W, stretch=True
+        )
+
         self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # -- CRUD Label
-        ttk.Label(buttons_frame, text="CRUD", width=12, anchor=tk.CENTER).pack(pady=10)
+        ttk.Label(buttons_frame, text="CRUD", width=12, anchor=tk.CENTER).pack(
+            pady=10,
+        )
         # -- CRUD Buttons
         self.add_button = ttk.Button(
             buttons_frame,
@@ -145,6 +159,19 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.filter_button,
             text="Search by filter",
+            bootstyle="danger",
+        )
+
+        self.rate_button = ttk.Button(
+            buttons_frame,
+            text="Rate videos",
+            width=12,
+            command=self.rate_selected_video,
+        )
+        self.rate_button.pack(pady=10)
+        ToolTip(
+            self.rate_button,
+            text="Rate videos",
             bootstyle="danger",
         )
 
@@ -282,13 +309,28 @@ class MakeGui(ttk.Window):
                 title: str = video["title"]
                 link: str = video["link"]
                 channel: str = video["channel"]
+                rating: str = video["rating"]
                 self.treeview.insert(
-                    "", tk.END, values=(video_id, title, link, channel)
+                    "", tk.END, values=(video_id, title, link, channel, rating)
                 )
+            self._go_last_record()
+
         else:
             messagebox.showwarning(
                 title="Filter warning", message="No videos matching the criteria."
             )
+
+    def _go_last_record(self) -> None:
+        """Set the focus on the last record"""
+
+        # -- Get the ID of the last record
+        last_record_id = self.treeview.get_children()[-1]
+        # -- Set focus on the last record
+        self.treeview.focus(last_record_id)
+        # -- Select the last record
+        self.treeview.selection_set(last_record_id)
+        # -- Scroll to the last record
+        self.treeview.see(last_record_id)
 
     def show_popup_menu(self, event) -> None:
         """Create a context menu.
@@ -299,9 +341,10 @@ class MakeGui(ttk.Window):
 
         self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(label="Add video", command=self.add_videos)
-        self._menu.add_command(label="Modify video", command=self.modify_selected_video)
         self._menu.add_command(label="Delete video", command=self.delete_video)
         self._menu.add_command(label="Filter videos", command=self.filter_videos)
+        self._menu.add_command(label="Modify video", command=self.modify_selected_video)
+        self._menu.add_command(label="Rate videos", command=self.rate_selected_video)
         self._menu.tk_popup(event.x_root, event.y_root)
 
     def add_videos(self) -> None:
@@ -344,13 +387,24 @@ class MakeGui(ttk.Window):
             self.treeview.item(video)["values"][0] for video in selected_videos
         ]
 
-        # Delete the video and related information from the database
+        # -- Delete the video and related information from the database
         for video_id in videos_to_delete:
+            # --Delete a video from both 'video_categories_table' and 'videos_table'.
             self.db.delete_video(video_id)
             if info_id := self.db.get_info_id(video_id):
+                # --Delete a video from both 'info_table' and 'video_info_table'.
                 self.db.delete_info(info_id)
                 self.db.delete_video_info(video_id)
 
+            # --Delete a video from both 'rating_table' and 'video_rating_table'.
+            if rating_id := self.db.get_rating_id_for_video(video_id):
+                self.db.delete_rating_for_video(video_id, rating_id)
+
+        # -- Video deleted
+        messagebox.showinfo(
+            title=f"{video_plural.capitalize()} deleted.",
+            message=f"{num_videos_to_delete} {video_plural} Deleted",
+        )
         self.update_data()
 
     def modify_selected_video(self) -> None:
@@ -362,7 +416,7 @@ class MakeGui(ttk.Window):
         """
 
         if selected_item := self.treeview.selection():
-            # Retrieve the record data
+            # -- Retrieve the video data
             video_id = self.treeview.item(selected_item, "values")[0]
             video_data = self.db.get_videos(video_id)
             self._modify_video(video_data)
@@ -383,6 +437,44 @@ class MakeGui(ttk.Window):
             None
         """
         ModifyVideos(self, video_data)
+
+    def rate_selected_video(self) -> None:
+        """
+        Rate the selected video in the treeview.
+
+        Returns:
+            None
+        """
+
+        if selected_item := self.treeview.selection():
+            if len(selected_item) == 1:
+                # -- Retrieve the video data
+                video_id = self.treeview.item(selected_item, "values")[0]
+                video_data = self.db.get_videos(video_id)
+                self._rate_video(video_data)
+            else:
+                messagebox.showwarning(
+                    title="Select one video", message="Please select one video to rate."
+                )
+                return
+        else:
+            messagebox.showwarning(
+                title="No video selected", message="Please select a video to rate."
+            )
+            return
+
+    def _rate_video(self, video_data: list) -> None:
+        """
+        Create a simple dialog box to rate an existing video.
+
+        Args:
+            video_data (tuple): A tuple containing the data for the video to
+            rate.
+
+        Returns:
+            None
+        """
+        RateVideo(self, video_data)
 
     def filter_videos(self) -> None:
         """Filter videos on Category or Channel
@@ -464,7 +556,7 @@ class MakeGui(ttk.Window):
 
         style = ttk.Style()
         if self.swap_var.get():
-            style.theme_use("pulse")
+            style.theme_use("lumen")
         else:
             style.theme_use("solar")
 
