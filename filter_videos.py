@@ -64,6 +64,8 @@ class FilterVideos:
             state="normal",
         )
         self.cb_category.grid(row=0, column=1, sticky=tk.E, padx=5, pady=15)
+        # Set default value
+        self.cb_category.current(0)
 
         # -- Radiobutton channel
         self.rb_channel: tk.Radiobutton = ttk.Radiobutton(

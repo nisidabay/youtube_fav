@@ -30,12 +30,14 @@ class MyDatabase:
             None
         """
         self.cursor.execute(self.create_videos_table())
-        self.cursor.execute(self.create_categories_table())
-        # self.cursor.execute(self.create_rating_table())
         self.cursor.execute(self.create_info_table())
         self.cursor.execute(self.create_video_categories_table())
-        # self.cursor.execute(self.create_video_rating_table())
+        self.cursor.execute(self.create_rating_table())
+        self.cursor.execute(self.create_video_rating_table())
         self.cursor.execute(self.create_video_info_table())
+        self.cursor.execute(self.create_categories_table())
+        self.cursor.execute(self.create_subcategories_table())
+
         self.conn.commit()
 
     def _insert_categories(self) -> None:
@@ -609,6 +611,9 @@ class MyDatabase:
         for row in self.cursor.fetchall():
             video_id, title, link, channel = row
             categories = self.get_video_categories(video_id)
+            rating_id = self.get_rating_id_for_video(video_id)
+            rating = self.get_rating_value_for_video(rating_id)
+
             videos.append(
                 {
                     "video_id": video_id,
@@ -616,6 +621,7 @@ class MyDatabase:
                     "link": link,
                     "channel": channel,
                     "categories": categories,
+                    "rating": rating,
                 }
             )
 
@@ -724,15 +730,178 @@ class MyDatabase:
 
                 for row in filtered_videos:
                     video_id, title, link, channel = row
+                    # -- Apply the rating if any for the video
+                    rating_id = self.get_rating_id_for_video(video_id)
+                    rating = self.get_rating_value_for_video(rating_id)
                     videos.append(
                         {
                             "video_id": video_id,
                             "title": title,
                             "link": link,
                             "channel": channel,
+                            "rating": rating,
                         }
                     )
                 return videos
+
+    # RATINGS FOR THE VIDEO
+    def insert_rating_for_video(self, video_id: int, rating_value: str) -> int | None:
+        """
+        Insert a rating for a video and update the necessary tables.
+
+        Args:
+            video_id (int): The ID of the video for which to insert the rating.
+            rating_value (str): The value of the rating.
+
+        Returns:
+            int: The ID of the inserted rating or None if an error occurs.
+        """
+        try:
+            # Insert the rating into the rating_table
+            self.cursor.execute(
+                "INSERT INTO rating_table (rating_value) VALUES (?)",
+                (rating_value,),
+            )
+            rating_id = self.cursor.lastrowid
+
+            # Insert the video and rating into the video_rating_table
+            self.cursor.execute(
+                "INSERT INTO video_rating_table (video_id, rating_id) VALUES (?, ?)",
+                (video_id, rating_id),
+            )
+
+            self.conn.commit()
+            return rating_id
+
+        except sqlite3.Error as e:
+            print(f"An error occurred while inserting rating: {e}")
+
+        return None
+
+    def get_rating_id_for_video(self, video_id: int) -> int | None:
+        """
+        Get the rating_id for a specific video based on the video_id.
+
+        Args:
+            video_id (int): The ID of the video.
+
+        Returns:
+            int: The rating_id if found, None otherwise.
+        """
+        try:
+            self.cursor.execute(
+                "SELECT rating_id FROM video_rating_table WHERE video_id=?",
+                (video_id,),
+            )
+            result = self.cursor.fetchone()
+
+            if result is not None:
+                return result[0]
+
+        except sqlite3.Error as e:
+            print(f"An error occurred while retrieving rating_id: {e}")
+
+        return None
+
+    def get_rating_value_for_video(self, rating_id: int) -> int | str:
+        """
+        Get the rating_id for a specific video based on the rating_id.
+
+        Args:
+            rating_id (int): The rating_id of the rating_value.
+
+        Returns:
+            str: The rating_value if found, None otherwise.
+        """
+        try:
+            self.cursor.execute(
+                "SELECT rating_value FROM rating_table WHERE rating_id=?",
+                (rating_id,),
+            )
+            result = self.cursor.fetchone()
+
+            if result is not None:
+                return result[0]
+
+        except sqlite3.Error as e:
+            print(f"An error occurred while retrieving rating_value: {e}")
+
+        return "-"
+
+    def delete_rating_for_video(self, video_id: int, rating_id: int) -> bool:
+        """
+        Delete a rating from a video and update the necessary tables.
+
+        Args:
+            video_id (int): The ID of the video from which to delete the rating.
+            rating_id (int): The ID of the rating to delete.
+
+        Returns:
+            bool: True if the delete operation was successful, False otherwise.
+        """
+        try:
+            # Start a transaction
+            with self.conn:
+                # Delete the rating from the video_rating_table
+                self.cursor.execute(
+                    "DELETE FROM video_rating_table WHERE video_id=? AND rating_id=?",
+                    (video_id, rating_id),
+                )
+
+                # Check if the video_id is still associated with a rating
+                self.cursor.execute(
+                    "SELECT COUNT(*) FROM video_rating_table WHERE video_id=?",
+                    (video_id,),
+                )
+                count = self.cursor.fetchone()[0]
+
+                if count == 0:
+                    # If the rating is not associated with any other videos, delete it from rating_table
+                    self.cursor.execute(
+                        "DELETE FROM rating_table WHERE rating_id=?",
+                        (rating_id,),
+                    )
+
+            return True
+
+        except sqlite3.Error as e:
+            # Something went wrong, log the error
+            print(f"An error occurred while deleting the rating: {e}")
+
+        return False
+
+    def update_rating_for_video(self, video_id: int, rating_value: str) -> bool:
+        """
+        Update the rating value for a specific video based on the video_id.
+
+        Args:
+            video_id (int): The ID of the video.
+            rating_value (str): The new rating value.
+
+        Returns:
+            bool: True if the update operation was successful, False otherwise.
+        """
+        try:
+            rating_id = self.get_rating_id_for_video(video_id)
+
+            if rating_id is not None:
+                if rating_value:
+                    self.cursor.execute(
+                        "UPDATE rating_table SET rating_value=? WHERE rating_id=?",
+                        (rating_value, rating_id),
+                    )
+                else:
+                    self.cursor.execute(
+                        "UPDATE rating_table SET rating_value=? WHERE rating_id=?",
+                        ("-", rating_id),
+                    )
+                self.conn.commit()
+
+                return True
+        except sqlite3.Error as e:
+            print(f"An error occurred while updating rating value: {e}")
+
+        return False
 
     def create_videos_table(self) -> str:
         """
@@ -753,39 +922,6 @@ class MyDatabase:
                 video_title TEXT NOT NULL,
                 video_link TEXT NOT NULL,
                 video_channel TEXT NOT NULL
-            )
-            """
-
-    def create_categories_table(self) -> str:
-        """
-        This method will create a table named 'categories_table' with the following structure:
-
-            - 'category_id': An auto-increment integer column serving as the primary key.
-            - 'category_name': A text column that must be filled (NOT NULL) and is unique.
-
-        Returns:
-            str: A SQL command string that creates 'categories_table' if it does not already exist.
-        """
-        return """
-            CREATE TABLE IF NOT EXISTS categories_table (
-                category_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                category_name TEXT NOT NULL UNIQUE
-            )
-            """
-
-    def create_rating_table(self) -> str:
-        """
-        This method will create a table named 'rating_table' with the following structure:
-            - 'rating_id': An auto-increment integer column serving as the primary key.
-            - 'rating_value': A text column with the value of the rating. Can be NULL.
-
-        Returns:
-            str: A SQL command string that creates 'rating_table' if it does not already exist.
-        """
-        return """
-            CREATE TABLE IF NOT EXISTS rating_table (
-                rating_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                rating_value TEXT
             )
             """
 
@@ -829,6 +965,22 @@ class MyDatabase:
                 PRIMARY KEY (video_id, category_id),
                 FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
                 FOREIGN KEY (category_id) REFERENCES categories_table (category_id)
+            )
+            """
+
+    def create_rating_table(self) -> str:
+        """
+        This method will create a table named 'rating_table' with the following structure:
+            - 'rating_id': An auto-increment integer column serving as the primary key.
+            - 'rating_value': A text column with the value of the rating. Can be NULL.
+
+        Returns:
+            str: A SQL command string that creates 'rating_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS rating_table (
+                rating_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                rating_value TEXT
             )
             """
 
@@ -881,6 +1033,40 @@ class MyDatabase:
                 PRIMARY KEY (video_id, info_id),
                 FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
                 FOREIGN KEY (info_id) REFERENCES info_table (info_id)
+            )
+            """
+
+    def create_categories_table(self) -> str:
+        """
+        This method will create a table named 'categories_table' with the following structure:
+
+            - 'category_id': An auto-increment integer column serving as the primary key.
+            - 'category_name': A text column that must be filled (NOT NULL) and is unique.
+
+        Returns:
+            str: A SQL command string that creates 'categories_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS categories_table (
+                category_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_name TEXT NOT NULL UNIQUE
+            )
+            """
+
+    def create_subcategories_table(self) -> str:
+        """
+        This method will create a table named 'subcategories_table' to manage subcategories.
+
+
+        Returns:
+            str: A SQL command string that creates 'subcategories_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS subcategories_table (
+                subcategory_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                subcategory_name TEXT NOT NULL,
+                category_id INTEGER,
+                FOREIGN KEY (category_id) REFERENCES categories_table (category_id)
             )
             """
 
