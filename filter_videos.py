@@ -2,6 +2,7 @@
 import tkinter as tk
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
+from tkinter import messagebox
 
 
 class FilterVideos:
@@ -24,18 +25,24 @@ class FilterVideos:
         self.filter_dialog = tk.Toplevel(self.master)
         self.filter_dialog.attributes("-topmost", True)
         self.filter_dialog.title("Filter Dialog")
-        self.filter_dialog.geometry(self.master.center_window(305, 200))
+        self.filter_dialog.geometry(self.master.center_window(305, 250))
         self.filter_dialog.resizable(False, False)
-        self.filter_dialog.columnconfigure((0, 1, 2), weight=1)
+        self.filter_dialog.columnconfigure((0, 1, 2, 3), weight=1)
 
         # -- Combobox values
         # -- Get values from database
         categories = self.master.db._show_categories()
         channels = self.master.db._show_channels()
 
+        # -- Get values from list
+        ratings = ["*", "**", "***", "****", "*****"]
+
         # -- tk variables. Store the values from the database
         self.category_var = tk.StringVar(value=categories[0])
         self.channel_var = tk.StringVar(value=channels[0])
+
+        # -- Store the values from the list
+        self.ratings_var = tk.StringVar(value=ratings[0])
 
         # -- tk variable shared among Radiobuttons
         # -- self.radios_var enable by default
@@ -91,6 +98,32 @@ class FilterVideos:
         )
         self.cb_channel.grid(row=1, column=1, sticky=tk.E, padx=5, pady=15)
 
+        # -- Radiobutton rating
+        self.rb_rating: tk.Radiobutton = ttk.Radiobutton(
+            self.filter_dialog,
+            text="Ratings",
+            variable=self.radios_var,
+            value=3,
+            command=self.enable_combobox,
+        )
+        self.rb_rating.grid(row=2, column=0, sticky=tk.W, padx=10)
+        ToolTip(
+            self.rb_rating,
+            text="Filter by rating",
+            bootstyle="danger",
+        )
+
+        # -- Combobox rating. Disabled by default
+        self.cb_rating = ttk.Combobox(
+            self.filter_dialog,
+            textvariable=self.ratings_var,
+            values=ratings,
+            state="disabled",
+        )
+        self.cb_rating.grid(row=2, column=1, sticky=tk.E, padx=5, pady=15)
+        # Set default value
+        self.cb_rating.current(0)
+
         # -- Button select
         self.btn_select = ttk.Button(
             self.filter_dialog, text="Select", command=self.selection
@@ -122,6 +155,10 @@ class FilterVideos:
         elif self.radios_var.get() == 2:
             channel = self.channel_var.get()
             self.master.update_data("channel", channel)
+        elif self.radios_var.get() == 3:
+            rating = self.ratings_var.get()
+            messagebox.showinfo(message=f"rating selected: {rating}")
+            self.master.update_data("rating", rating)
 
     def enable_combobox(self) -> None:
         """Switch between comboboxes"""
@@ -129,9 +166,16 @@ class FilterVideos:
             self.cb_category.configure(state="normal")
             self.category_var.get()
             self.cb_channel.configure(state="disabled")
+            self.cb_rating.configure(state="disabled")
         elif self.radios_var.get() == 2:
             self.cb_channel.configure(state="normal")
             self.channel_var.get()
+            self.cb_category.configure(state="disabled")
+            self.cb_rating.configure(state="disabled")
+        elif self.radios_var.get() == 3:
+            self.cb_rating.configure(state="normal")
+            self.ratings_var.get()
+            self.cb_channel.configure(state="disabled")
             self.cb_category.configure(state="disabled")
 
     def close(self) -> None:

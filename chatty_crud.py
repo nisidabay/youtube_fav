@@ -382,6 +382,69 @@ class MyDatabase:
         )
         return self.cursor.fetchall()
 
+    def insert_subcategory(self, category_id: int, subcategory_name: str) -> int | None:
+        """
+        Create a new subcategory and insert it into the subcategories_table.
+
+        Args:
+            category_id (int): The ID of the parent category.
+            subcategory_name (str): The name of the subcategory.
+
+        Returns:
+            int: The ID of the newly created subcategory or None if an error occurs.
+        """
+        try:
+            self.cursor.execute(
+                "INSERT INTO subcategories_table (category_id, subcategory_name) VALUES (?, ?)",
+                (category_id, subcategory_name),
+            )
+            self.conn.commit()
+            return self.cursor.lastrowid
+        except sqlite3.Error as e:
+            print(f"An error occurred while creating a subcategory: {e}")
+        return None
+
+    def get_categories_with_subcategories(self) -> list:
+        """
+        Retrieve categories along with their corresponding subcategories.
+
+        Returns:
+            list: A list of dictionaries, where each dictionary represents a category
+                  and contains 'category_id', 'category_name', and
+                  'subcategories_name'.
+                  The 'subcategories_name' key holds a list of subcategory names.
+        """
+        try:
+            self.cursor.execute(
+                """
+                SELECT ct.category_id, ct.category_name, st.subcategory_name
+                FROM categories_table ct
+                LEFT JOIN subcategories_table st ON ct.category_id = st.category_id
+                ORDER BY ct.category_id, st.subcategory_id
+                """
+            )
+
+            categories: list[dict] = []
+
+            for row in self.cursor.fetchall():
+                category_id, category_name, subcategory_name = row
+
+                current_category_data: dict[str, str] = {
+                    "category_id": category_id,
+                    "category_name": category_name,
+                    "subcategories_name": subcategory_name,
+                }
+
+                categories.append(current_category_data)
+
+            return categories
+
+        except sqlite3.Error as e:
+            print(
+                f"An error occurred while retrieving categories with subcategories: {e}"
+            )
+        return []
+
     def update_video(
         self, video_id: int, title: str, link: str, channel: str, category: str
     ) -> None:
@@ -707,6 +770,46 @@ class MyDatabase:
 
             return self._filtered_videos_list(videos_by_channel)
 
+    def filter_videos_by_rating(self, video_rating: str) -> list:
+        """
+        Retrieve videos associated with a specific rating.
+
+        Args:
+            video_rating (str): The rating to filter videos by.
+
+        Raises:
+            sqlite3.Error: If an error occurs during the query.
+            and an empty list is returned.
+
+        Returns:
+            list[tuple]: A list of tuples, where each tuple contains information about a video:
+                  'video_id', 'title', 'link', and 'channel'.
+        """
+
+        try:
+            rating_id = self.cursor.execute(
+                """SELECT rating_id FROM rating_table WHERE rating_value = ?""",
+                (video_rating,),
+            ).fetchall()
+
+            videos_by_rating = []
+            for item in rating_id:
+                rating_id_value = item[0]  # Extract the rating_id value from the tuple
+                videos = self.cursor.execute(
+                    """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
+                    FROM videos_table vt
+                    JOIN video_rating_table AS vrt ON vt.video_id = vrt.video_id
+                    JOIN rating_table AS rt ON vrt.rating_id = rt.rating_id
+                    WHERE rt.rating_id = ?""",
+                    (rating_id_value,),
+                ).fetchall()
+                videos_by_rating.extend(videos)
+
+            return self._filtered_videos_list(videos_by_rating)
+
+        except sqlite3.Error as e:
+            print(f"An error occurred while getting video rating: {e}")
+
     def _filtered_videos_list(self, filtered_videos: list) -> list:
         """
         Retrieves a list of dictionaries representing videos filtered by category
@@ -721,7 +824,7 @@ class MyDatabase:
         Returns:
             list: A list of dictionaries containing 'video_id', 'title', 'link'
             and 'channel'.
-                  If no videos are in the provided list the function returns an empty list.
+            If no videos are in the provided list the function returns an empty list.
         """
         # -- Supress errors. The category or channel might not exist
         with contextlib.suppress(TypeError):
@@ -826,7 +929,7 @@ class MyDatabase:
         except sqlite3.Error as e:
             print(f"An error occurred while retrieving rating_value: {e}")
 
-        return "-"
+        return ""
 
     def delete_rating_for_video(self, video_id: int, rating_id: int) -> bool:
         """

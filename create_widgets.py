@@ -283,6 +283,9 @@ class MakeGui(ttk.Window):
             self.query_videos = self.db.filter_videos_by_category(query_arg)
         elif query == "channel":
             self.query_videos = self.db.filter_videos_by_channel(query_arg)
+        elif query == "rating":
+            self.query_videos = self.db.filter_videos_by_rating(query_arg)
+
         else:
             messagebox.showwarning(
                 title="No videos found", message="Database contains no videos."

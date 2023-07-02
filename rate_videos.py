@@ -116,7 +116,8 @@ class RateVideo:
                 text="*",
                 variable=self.rating_var,
                 onvalue="*" * (i + 1),
-                offvalue="-" * (i + 1),
+                offvalue="",
+                # offvalue="-" * (i + 1),
             )
             self.checkbutton.pack(anchor=tk.W, side=tk.LEFT, pady=2, padx=5)
             self.rating_checkbuttons.append(self.checkbutton)
