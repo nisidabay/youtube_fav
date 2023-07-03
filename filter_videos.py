@@ -2,7 +2,6 @@
 import tkinter as tk
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
-from tkinter import messagebox
 
 
 class FilterVideos:
@@ -157,7 +156,6 @@ class FilterVideos:
             self.master.update_data("channel", channel)
         elif self.radios_var.get() == 3:
             rating = self.ratings_var.get()
-            messagebox.showinfo(message=f"rating selected: {rating}")
             self.master.update_data("rating", rating)
 
     def enable_combobox(self) -> None:
