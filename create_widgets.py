@@ -70,6 +70,7 @@ class MakeGui(ttk.Window):
         # -- Treeview
         # -- Font for the columns
         self.style.configure("Treeview", font=("Arial", 12))
+        self.style.configure("Treeview.Heading", font=("Arial", 12, "bold"))
 
         self.treeview = ttk.Treeview(
             main_frame,
@@ -94,7 +95,7 @@ class MakeGui(ttk.Window):
         # -- Configure the behaviour of the columns. This is nor really
         #    necessary for the treeview to work
         self.treeview.column(
-            "video_id", width=50, minwidth=50, anchor=tk.W, stretch=False
+            "video_id", width=15, minwidth=15, anchor=tk.W, stretch=True
         )
         self.treeview.column(
             "video_title", width=400, minwidth=150, anchor=tk.W, stretch=True
@@ -112,10 +113,22 @@ class MakeGui(ttk.Window):
 
         self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
+        # -- Scrollbar
+        scrollbar = ttk.Scrollbar(
+            main_frame, orient="vertical", command=self.treeview.yview
+        )
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # Configure Treeview to use the Scrollbar
+        self.treeview.configure(yscrollcommand=scrollbar.set)
+
         # -- CRUD Label
-        ttk.Label(buttons_frame, text="CRUD", width=12, anchor=tk.CENTER).pack(
+        ttk.Label(
+            buttons_frame, text="CRUD", width=12, anchor=tk.CENTER, font=("bold")
+        ).pack(
             pady=10,
         )
+
         # -- CRUD Buttons
         self.add_button = ttk.Button(
             buttons_frame,
@@ -203,9 +216,9 @@ class MakeGui(ttk.Window):
         self.separator = ttk.Separator(buttons_frame)
         self.separator.pack(fill=tk.X, pady=10)
         # -- UTILITIES Label
-        ttk.Label(buttons_frame, text="UTILITIES", width=12, anchor=tk.CENTER).pack(
-            pady=10
-        )
+        ttk.Label(
+            buttons_frame, text="UTILITIES", width=12, anchor=tk.CENTER, font=("bold")
+        ).pack(pady=10)
 
         self.preview_button = ttk.Button(
             buttons_frame,
@@ -336,19 +349,19 @@ class MakeGui(ttk.Window):
         self.treeview.see(last_record_id)
 
     def show_popup_menu(self, event) -> None:
-        """Create a context menu.
-
-        Returns:
-            None
-        """
-
+        """Create a context menu with a delay before showing."""
         self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(label="Add video", command=self.add_videos)
         self._menu.add_command(label="Delete video", command=self.delete_video)
         self._menu.add_command(label="Filter videos", command=self.filter_videos)
         self._menu.add_command(label="Modify video", command=self.modify_selected_video)
         self._menu.add_command(label="Rate videos", command=self.rate_selected_video)
-        self._menu.tk_popup(event.x_root, event.y_root)
+
+        # Define the delay time in milliseconds (adjust as needed)
+        delay_time = 200
+
+        # Schedule the showing of the popup menu after the delay
+        self.after(delay_time, lambda: self._menu.tk_popup(event.x_root, event.y_root))
 
     def add_videos(self) -> None:
         """
@@ -565,6 +578,7 @@ class MakeGui(ttk.Window):
 
         # Re apply the font size of the Treeview
         self.style.configure("Treeview", font=("Arial", 12))
+        self.style.configure("Treeview.Heading", font=("Arial", 12, "bold"))
 
     def center_window(self, width, height) -> str:
         """
