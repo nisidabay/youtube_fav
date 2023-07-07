@@ -19,9 +19,6 @@ class MyDatabase:
         self.cursor = self.conn.cursor()
         self.create_tables()
 
-        # -- Insert initial categories
-        # self._insert_categories()
-
     def create_tables(self) -> None:
         """
         Create tables in the 'videos.db'.
