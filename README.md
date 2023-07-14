@@ -2,7 +2,7 @@
 
 ## Description
 
-YouTube Favorites is a Python program built with Tkinter and Bootstrap themes that allows users to create and manage your favorite YouTube videos through an SQL database.
+YouTube Favorites is a Python program built with Tkinter and Bootstrap themes that allows users to save and manage their favorite YouTube videos through an SQL database.
 
 The program offers the following features:
 
