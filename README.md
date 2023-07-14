@@ -53,6 +53,12 @@ Once you have the latest version installed, rename your DB file to 'videos.db' a
 
 ## Screenshots
 
+![Screenshot 1](screenshots/screenshot1.png)
+
+![Screenshot 2](screenshots/screenshot2.png)
+
+![Screenshot 3](screenshots/screenshot3.png)
+
 
 ## License
 
