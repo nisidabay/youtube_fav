@@ -57,9 +57,6 @@ Once you have the latest version installed, rename your DB file to 'videos.db' a
 
 ![Screenshot 2](screenshots/screenshot2.png)
 
-![Screenshot 3](screenshots/screenshot3.png)
-
-
 ## License
 
 This project is licensed under the [MIT License](https://opensource.org/licenses/MIT). See the [LICENSE](LICENSE) file for more details.
