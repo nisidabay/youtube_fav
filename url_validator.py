@@ -40,6 +40,9 @@ class UrlValidator:
         Returns:
             bool: True if the URL is valid, False otherwise.
         """
+        if url.startswith("http://") or url.startswith("www"):
+            return False
+
         with contextlib.suppress(requests.exceptions.RequestException):
             request = requests.get(url)
             return request.status_code == requests.codes.ok
