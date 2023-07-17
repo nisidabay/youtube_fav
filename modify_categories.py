@@ -1,12 +1,13 @@
 import tkinter as tk
-import ttkbootstrap as ttk
+import ttkbootstrap as ttk  # type:ignore
 from tkinter import messagebox
+from typing import Optional, Any
 
 
 class AddCategoryDialog(tk.Toplevel):
     """Create a Dialog to insert new categories"""
 
-    def __init__(self, parent):
+    def __init__(self, parent) -> None:
         """
         Initialize the AddCategoryDialog.
 
@@ -17,7 +18,7 @@ class AddCategoryDialog(tk.Toplevel):
         self.title("Add Category")
         self.geometry("300x150")
         self.resizable(False, False)
-        self.result = None
+        self.result: Optional[str] = None
 
         self.create_widgets()
 
@@ -40,14 +41,14 @@ class AddCategoryDialog(tk.Toplevel):
         cancel_button = ttk.Button(button_frame, text="Close", command=self.cancel)
         cancel_button.pack(side=tk.LEFT, padx=5)
 
-    def add(self):
+    def add(self) -> None:
         """
         Store the entered category and close the dialog.
         """
         self.result = self.entry.get()
         self.destroy()
 
-    def cancel(self):
+    def cancel(self) -> None:
         """
         Close the dialog without storing the category.
         """
@@ -63,13 +64,13 @@ class ModifyCategories:
         Args:
             master: The parent tkinter widget.
         """
-        self.master = master
+        self.master: Any = master
 
         # -- Create dialog
         self.dialog = tk.Toplevel(self.master)
         self.dialog.attributes("-topmost", True)
         self.dialog.title("Modify categories")
-        self.dialog.geometry(self.master.center_window(750, 350))
+        self.dialog.geometry(self.master.center_window(800, 350))
         self.dialog.resizable(False, False)
 
         self.create_widgets()
@@ -191,13 +192,15 @@ class ModifyCategories:
             self.treeview.delete(child)
         self.loop_categories()
 
-    def open_add_category_dialog(self):
+    def open_add_category_dialog(self) -> None:
+        """Show dialog"""
+
         dialog = AddCategoryDialog(self.dialog)
         self.dialog.wait_window(dialog)  # Wait for the dialog to be closed
 
         if category := dialog.result:
             # -- Add the category to the database if it does not exist
-            category_id = self.master.db.get_category_id(category)
+            category_id: Optional[int] = self.master.db.get_category_id(category)
             if category_id is None:
                 self.master.db.get_or_add_category_id(category)
                 messagebox.showinfo(
