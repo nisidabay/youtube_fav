@@ -2,6 +2,7 @@ import contextlib
 import requests
 import threading
 from tkinter import ttk, messagebox
+from progressbar_dialog import ProgressDialog  # type:ignore
 
 
 class UrlValidator:
@@ -73,10 +74,14 @@ class UrlValidator:
             None
         """
 
+        progress_dialog = ProgressDialog()
+        progress_dialog.start()
+
         def _validate() -> None:
             """
             Internal function to perform the video link validation.
             """
+
             for item in treeview.get_children():
                 video_link: str = treeview.item(item, "values")[2]
                 if (
@@ -89,8 +94,11 @@ class UrlValidator:
                     treeview.item(item, tags=())
                 else:
                     treeview.item(item, tags=("unavailable",))
+
+            progress_dialog.stop()
+
             messagebox.showinfo(
-                title="Checking links", message="Invalid links in 'red colour'"
+                title="Checking links", message="Links validation finished"
             )
 
         threading.Thread(target=_validate).start()

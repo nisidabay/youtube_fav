@@ -8,6 +8,8 @@ import threading
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
 from tkinter import messagebox
+from player import VideoPlayer
+from pathlib import Path
 from chatty_crud import MyDatabase
 from modify_videos import ModifyVideos
 from filter_videos import FilterVideos
@@ -15,8 +17,7 @@ from rate_videos import RateVideo
 from add_videos import AddVideos
 from modify_categories import ModifyCategories
 from mail_video import MailVideo
-from player import VideoPlayer
-from pathlib import Path
+
 import url_validator
 import os
 
@@ -596,6 +597,7 @@ class MakeGui(ttk.Window):
             str: The geometry string representing the desired window size and
             position.
         """
+
         screen_width: int = self.winfo_screenwidth()
         screen_height: int = self.winfo_screenheight()
         xpos: int = screen_width // 2 - width // 2
@@ -604,11 +606,19 @@ class MakeGui(ttk.Window):
         return f"{width}x{height}+{xpos}+{ypos}"
 
     def check_video(self) -> None:
-        messagebox.showinfo(title="Checking links", message="This will take time ...")
-        self.validate_urls()
+        """Ask before checking the video_links"""
 
-    def validate_urls(self) -> None:
-        # self.treeview.update()
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will take time.\n\nDo not take any action that could alter the current display.\n\nContinue?",
+        )
+
+        if confirmation == "yes":
+            self.validate_links()
+
+    def validate_links(self) -> None:
+        """Check the video_links"""
+
         self.after(
             0, url_validator.UrlValidator.check_video_availability(self.treeview)
         )
