@@ -292,6 +292,18 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
+        # -- Separator
+        self.separator = ttk.Separator(buttons_frame)
+        self.separator.pack(fill=tk.X, pady=10)
+
+        ttk.Label(
+            buttons_frame,
+            text="Version: 1.3",
+            width=12,
+            anchor=tk.W,
+            foreground="red",
+        ).pack(pady=10)
+
         # -- Update the data to display
         self.update_data()
         # self.check_video_availability()  # Start the video validation
