@@ -33,7 +33,7 @@ class MyDatabase:
         self.cursor.execute(self.create_video_rating_table())
         self.cursor.execute(self.create_video_info_table())
         self.cursor.execute(self.create_categories_table())
-        self.cursor.execute(self.create_subcategories_table())
+        # self.cursor.execute(self.create_subcategories_table())
 
         self.conn.commit()
 
@@ -1025,6 +1025,23 @@ class MyDatabase:
             )
             """
 
+    def create_categories_table(self) -> str:
+        """
+        This method will create a table named 'categories_table' with the following structure:
+
+            - 'category_id': An auto-increment integer column serving as the primary key.
+            - 'category_name': A text column that must be filled (NOT NULL) and is unique.
+
+        Returns:
+            str: A SQL command string that creates 'categories_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS categories_table (
+                category_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category_name TEXT NOT NULL UNIQUE
+            )
+            """
+
     def create_info_table(self) -> str:
         """
         This method will create a table named 'info_table'.
@@ -1040,6 +1057,22 @@ class MyDatabase:
             CREATE TABLE IF NOT EXISTS info_table (
                 info_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 info_text TEXT
+            )
+            """
+
+    def create_rating_table(self) -> str:
+        """
+        This method will create a table named 'rating_table' with the following structure:
+            - 'rating_id': An auto-increment integer column serving as the primary key.
+            - 'rating_value': A text column with the value of the rating. Can be NULL.
+
+        Returns:
+            str: A SQL command string that creates 'rating_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS rating_table (
+                rating_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                rating_value TEXT
             )
             """
 
@@ -1065,22 +1098,6 @@ class MyDatabase:
                 PRIMARY KEY (video_id, category_id),
                 FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
                 FOREIGN KEY (category_id) REFERENCES categories_table (category_id)
-            )
-            """
-
-    def create_rating_table(self) -> str:
-        """
-        This method will create a table named 'rating_table' with the following structure:
-            - 'rating_id': An auto-increment integer column serving as the primary key.
-            - 'rating_value': A text column with the value of the rating. Can be NULL.
-
-        Returns:
-            str: A SQL command string that creates 'rating_table' if it does not already exist.
-        """
-        return """
-            CREATE TABLE IF NOT EXISTS rating_table (
-                rating_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                rating_value TEXT
             )
             """
 
@@ -1133,23 +1150,6 @@ class MyDatabase:
                 PRIMARY KEY (video_id, info_id),
                 FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
                 FOREIGN KEY (info_id) REFERENCES info_table (info_id)
-            )
-            """
-
-    def create_categories_table(self) -> str:
-        """
-        This method will create a table named 'categories_table' with the following structure:
-
-            - 'category_id': An auto-increment integer column serving as the primary key.
-            - 'category_name': A text column that must be filled (NOT NULL) and is unique.
-
-        Returns:
-            str: A SQL command string that creates 'categories_table' if it does not already exist.
-        """
-        return """
-            CREATE TABLE IF NOT EXISTS categories_table (
-                category_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                category_name TEXT NOT NULL UNIQUE
             )
             """
 
