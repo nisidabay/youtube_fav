@@ -8,6 +8,8 @@ import threading
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
 from tkinter import messagebox
+from player import VideoPlayer
+from pathlib import Path
 from chatty_crud import MyDatabase
 from modify_videos import ModifyVideos
 from filter_videos import FilterVideos
@@ -15,8 +17,8 @@ from rate_videos import RateVideo
 from add_videos import AddVideos
 from modify_categories import ModifyCategories
 from mail_video import MailVideo
-from player import VideoPlayer
-from pathlib import Path
+
+import url_validator
 import os
 
 
@@ -112,6 +114,8 @@ class MakeGui(ttk.Window):
         )
 
         self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        # Configure tags for unavailable videos
+        self.treeview.tag_configure("unavailable", foreground="red")
 
         # -- Scrollbar
         scrollbar = ttk.Scrollbar(
@@ -220,6 +224,19 @@ class MakeGui(ttk.Window):
             buttons_frame, text="UTILITIES", width=12, anchor=tk.CENTER, font=("bold")
         ).pack(pady=10)
 
+        self.check_links_button = ttk.Button(
+            buttons_frame,
+            text="Check links",
+            width=12,
+            command=self.check_video,
+        )
+        self.check_links_button.pack(pady=10)
+        ToolTip(
+            self.check_links_button,
+            text="Check invalid links",
+            bootstyle="danger",
+        )
+
         self.preview_button = ttk.Button(
             buttons_frame,
             text="Preview video",
@@ -277,6 +294,7 @@ class MakeGui(ttk.Window):
 
         # -- Update the data to display
         self.update_data()
+        # self.check_video_availability()  # Start the video validation
 
     def update_data(self, query: str = "all", query_arg: str = "") -> None:
         """
@@ -329,24 +347,11 @@ class MakeGui(ttk.Window):
                 self.treeview.insert(
                     "", tk.END, values=(video_id, title, link, channel, rating)
                 )
-            self._go_last_record()
 
         else:
             messagebox.showwarning(
                 title="Filter warning", message="No videos matching the criteria."
             )
-
-    def _go_last_record(self) -> None:
-        """Set the focus on the last record"""
-
-        # -- Get the ID of the last record
-        last_record_id = self.treeview.get_children()[-1]
-        # -- Set focus on the last record
-        self.treeview.focus(last_record_id)
-        # -- Select the last record
-        self.treeview.selection_set(last_record_id)
-        # -- Scroll to the last record
-        self.treeview.see(last_record_id)
 
     def show_popup_menu(self, event) -> None:
         """Create a context menu with a delay before showing."""
@@ -592,12 +597,32 @@ class MakeGui(ttk.Window):
             str: The geometry string representing the desired window size and
             position.
         """
-        screen_width = self.winfo_screenwidth()
-        screen_height = self.winfo_screenheight()
-        xpos = screen_width // 2 - width // 2
-        ypos = screen_height // 2 - height // 2
+
+        screen_width: int = self.winfo_screenwidth()
+        screen_height: int = self.winfo_screenheight()
+        xpos: int = screen_width // 2 - width // 2
+        ypos: int = screen_height // 2 - height // 2
 
         return f"{width}x{height}+{xpos}+{ypos}"
+
+    def check_video(self) -> None:
+        """Ask before checking the video_links"""
+
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will take time.\n\nDo not take any action that could alter the current display.\n\nContinue?",
+        )
+
+        if confirmation == "yes":
+            self.validate_links()
+
+    def validate_links(self) -> None:
+        """Check the video_links"""
+
+        self.after(
+            0, url_validator.UrlValidator.check_video_availability(self.treeview)
+        )
+        self.treeview.update_idletasks()
 
 
 if __name__ == "__main__":
