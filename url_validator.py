@@ -14,6 +14,8 @@ class UrlValidator:
         '"playabilityStatus":{"status":"ERROR","reason":"El vídeo no está disponible"'
     )
 
+    broken_links_counter: int = 0
+
     @staticmethod
     def _try_site(url: str) -> bool:
         """
@@ -94,11 +96,13 @@ class UrlValidator:
                     treeview.item(item, tags=())
                 else:
                     treeview.item(item, tags=("unavailable",))
+                    UrlValidator.broken_links_counter += 1
 
             progress_dialog.stop()
 
             messagebox.showinfo(
-                title="Checking links", message="Links validation finished"
+                title="Checking links",
+                message=f"{UrlValidator.broken_links_counter} Invalid links",
             )
 
         threading.Thread(target=_validate).start()
