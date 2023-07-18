@@ -2,24 +2,26 @@
 # Author: nisidabay
 # A GUI application to manage Youtube videos
 
+import os
 import subprocess
-import tkinter as tk
 import threading
+import tkinter as tk
+from pathlib import Path
+from tkinter import messagebox
+
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
-from tkinter import messagebox
-from player import VideoPlayer
-from pathlib import Path
-from chatty_crud import MyDatabase
-from modify_videos import ModifyVideos
-from filter_videos import FilterVideos
-from rate_videos import RateVideo
-from add_videos import AddVideos
-from modify_categories import ModifyCategories
-from mail_video import MailVideo
 
 import url_validator
-import os
+from add_videos import AddVideos
+from chatty_crud import MyDatabase
+from filter_videos import FilterVideos
+from mail_video import MailVideo
+from modify_categories import ModifyCategories
+from modify_videos import ModifyVideos
+from player import VideoPlayer
+from rate_videos import RateVideo
+from backup_utils import create_backup, restore_backup
 
 
 class MakeGui(ttk.Window):
@@ -52,6 +54,8 @@ class MakeGui(ttk.Window):
         self.db = MyDatabase()
         self.db.create_tables()
 
+        self.validate_flags: bool = False
+
         self.create_widgets()
         self.bind("<Button-3>", self.show_popup_menu)
         self.mainloop()
@@ -63,6 +67,7 @@ class MakeGui(ttk.Window):
         Returns:
             None
         """
+
         # -- frames
         buttons_frame = ttk.Frame(self)
         buttons_frame.pack(side=tk.LEFT, padx=10, fill=tk.Y)
@@ -226,26 +231,26 @@ class MakeGui(ttk.Window):
 
         self.check_links_button = ttk.Button(
             buttons_frame,
-            text="Check links",
+            text="Validate links",
             width=12,
             command=self.check_video,
         )
         self.check_links_button.pack(pady=10)
         ToolTip(
             self.check_links_button,
-            text="Check invalid links",
+            text="Check for invalid links",
             bootstyle="danger",
         )
 
-        self.preview_button = ttk.Button(
+        self.watch_button = ttk.Button(
             buttons_frame,
-            text="Preview video",
+            text="Watch video",
             width=12,
-            command=self.preview_video,
+            command=self.watch_video,
         )
-        self.preview_button.pack(pady=10)
+        self.watch_button.pack(pady=10)
         ToolTip(
-            self.preview_button,
+            self.watch_button,
             text="Watch video in the browser",
             bootstyle="danger",
         )
@@ -281,9 +286,37 @@ class MakeGui(ttk.Window):
         # -- Separator
         self.separator = ttk.Separator(buttons_frame)
         self.separator.pack(fill=tk.X, pady=10)
+        # -- BACKUP Label
+        ttk.Label(
+            buttons_frame, text="BACKUP", width=12, anchor=tk.CENTER, font=("bold")
+        ).pack(pady=10)
+
+        self.backup_button = ttk.Button(
+            buttons_frame, text="DB backup", width=12, command=self.backup
+        )
+        self.backup_button.pack(pady=10)
+        ToolTip(
+            self.backup_button,
+            text="Backup database",
+            bootstyle="danger",
+        )
+
+        self.restore_button = ttk.Button(
+            buttons_frame, text="DB restore", width=12, command=self.restore
+        )
+        self.restore_button.pack(pady=10)
+        ToolTip(
+            self.restore_button,
+            text="Restore database",
+            bootstyle="danger",
+        )
+
+        # -- Separator
+        self.separator = ttk.Separator(buttons_frame)
+        self.separator.pack(fill=tk.X, pady=10)
 
         self.exit_button = ttk.Button(
-            buttons_frame, text="Exit", width=12, command=self.quit
+            buttons_frame, text="Exit", width=12, command=self.exit
         )
         self.exit_button.pack(pady=10)
         ToolTip(
@@ -298,7 +331,7 @@ class MakeGui(ttk.Window):
 
         ttk.Label(
             buttons_frame,
-            text="Version: 1.3",
+            text="Version: 1.3.1",
             width=12,
             anchor=tk.W,
             foreground="red",
@@ -306,7 +339,6 @@ class MakeGui(ttk.Window):
 
         # -- Update the data to display
         self.update_data()
-        # self.check_video_availability()  # Start the video validation
 
     def update_data(self, query: str = "all", query_arg: str = "") -> None:
         """
@@ -328,12 +360,6 @@ class MakeGui(ttk.Window):
             self.query_videos = self.db.filter_videos_by_channel(query_arg)
         elif query == "rating":
             self.query_videos = self.db.filter_videos_by_rating(query_arg)
-
-        else:
-            messagebox.showwarning(
-                title="No videos found", message="Database contains no videos."
-            )
-            return
 
         self._update_treeview()
 
@@ -362,7 +388,7 @@ class MakeGui(ttk.Window):
 
         else:
             messagebox.showwarning(
-                title="Filter warning", message="No videos matching the criteria."
+                title="No videos found", message="Database contains no videos."
             )
 
     def show_popup_menu(self, event) -> None:
@@ -525,7 +551,7 @@ class MakeGui(ttk.Window):
         """
         ModifyCategories(self)
 
-    def preview_video(self) -> None:
+    def watch_video(self) -> None:
         """Show video in the webbrowser
 
         Returns:
@@ -542,7 +568,7 @@ class MakeGui(ttk.Window):
 
         vp = VideoPlayer()
         try:
-            threading.Thread(target=vp.preview_browser(video_link)).start()
+            threading.Thread(target=vp.watch_browser(video_link)).start()
         except (IndexError, subprocess.SubprocessError):
             messagebox.showerror("Error", "Failed to preview video")
 
@@ -631,10 +657,49 @@ class MakeGui(ttk.Window):
     def validate_links(self) -> None:
         """Check the video_links"""
 
-        self.after(
-            0, url_validator.UrlValidator.check_video_availability(self.treeview)
+        self.validate_flags = True
+        # The database contains records
+        if self.query_videos:
+            self.after(
+                0, url_validator.UrlValidator.check_video_availability(self.treeview)
+            )
+            self.treeview.update_idletasks()
+        else:
+            messagebox.showwarning(
+                title="No videos found", message="Database contains no videos."
+            )
+            return None
+
+    def backup(self):
+        """Backup database"""
+
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will backup the database.\n\nContinue?",
         )
-        self.treeview.update_idletasks()
+
+        if confirmation == "yes":
+            create_backup()
+
+    def restore(self):
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will restore the database.\n\nContinue?",
+        )
+
+        if confirmation == "yes":
+            restore_backup()
+
+    def exit(self) -> None:
+        """Allow or prevent the application to quit if check_video_availability"""
+
+        if self.validate_flags and url_validator.UrlValidator.validation_flag:
+            messagebox.showwarning(
+                title="Process running",
+                message="Wait for the links validation to finished!",
+            )
+        else:
+            self.quit()
 
 
 if __name__ == "__main__":

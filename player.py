@@ -10,7 +10,7 @@ class VideoPlayer:
     in a non-blocking manner.
     """
 
-    def preview_mpv(self, video_link: str) -> None:
+    def watch_mpv(self, video_link: str) -> None:
         """
         Opens the video in the mpv video player.
 
@@ -20,12 +20,13 @@ class VideoPlayer:
         Note: An error message box is shown if video playback fails.
         """
 
+        messagebox.showinfo("Information", "Video will be displayed in the application")
         try:
             subprocess.Popen(["mpv", video_link])
         except (IndexError, subprocess.SubprocessError):
             messagebox.showerror("Error", "Failed to preview video")
 
-    def preview_browser(self, video_link: str) -> None:
+    def watch_browser(self, video_link: str) -> None:
         """
         Opens the video in a web browser.
 
@@ -35,6 +36,7 @@ class VideoPlayer:
         Note: An error message box is shown if video playback fails.
         """
 
+        messagebox.showinfo("Information", "Video will be displayed in the browser")
         try:
             threading.Thread(target=webbrowser.open, args=(video_link,)).start()
         except webbrowser.Error:
