@@ -1,7 +1,9 @@
 import contextlib
-import requests
 import threading
-from tkinter import ttk, messagebox
+from tkinter import messagebox, ttk
+
+import requests  # type: ignore
+
 from progressbar_dialog import ProgressDialog  # type:ignore
 
 
@@ -10,11 +12,13 @@ class UrlValidator:
     Utility class for validating URLs and checking video availability.
     """
 
-    PATTERN = (
+    BROWSER_ERROR = (
         '"playabilityStatus":{"status":"ERROR","reason":"El vídeo no está disponible"'
     )
 
     broken_links_counter: int = 0
+    # Validation flag
+    validation_flag: bool = True
 
     @staticmethod
     def _try_site(url: str) -> bool:
@@ -29,7 +33,7 @@ class UrlValidator:
         """
         with contextlib.suppress(requests.exceptions.RequestException):
             request = requests.get(url)
-            return UrlValidator.PATTERN not in request.text
+            return UrlValidator.BROWSER_ERROR not in request.text
         return False
 
     @staticmethod
@@ -99,10 +103,11 @@ class UrlValidator:
                     UrlValidator.broken_links_counter += 1
 
             progress_dialog.stop()
+            UrlValidator.validation_flag = False
 
             messagebox.showinfo(
                 title="Checking links",
-                message=f"{UrlValidator.broken_links_counter} Invalid links",
+                message=f"{UrlValidator.broken_links_counter} Invalid links found.",
             )
 
         threading.Thread(target=_validate).start()
