@@ -1,20 +1,16 @@
+import subprocess
+import threading
 import tkinter as tk
 from tkinter import messagebox
-import ttkbootstrap as ttk
-import threading
-import subprocess
+
+import ttkbootstrap as ttk  # type: ignore
+
+from manage_clipboard import ClipboardSupport
 
 
 class MailVideo:
 
-    """
-    A class that encapsulates the functionality to mail a YouTube video link.
-
-    The GUI is a Tkinter Toplevel window which takes user inputs for a subject and an email address.
-    When the Send button is clicked, a bash script is called with the video link, subject, and email
-    address as arguments, sending the email in a separate thread. The window is destroyed when the
-    Cancel button is clicked or after a successful email is sent.
-    """
+    """Mail video link."""
 
     def __init__(self, master, video_link: str):
         """
@@ -47,9 +43,13 @@ class MailVideo:
         self.subject_entry = ttk.Entry(self.mail_window, width=40)
         self.subject_entry.grid(row=0, column=1, columnspan=2, padx=10, pady=15)
         self.subject_entry.focus_set()
+        # -- enable ClipboardSupport
+        ClipboardSupport(self.subject_entry)
 
         self.email_entry = ttk.Entry(self.mail_window, width=40)
         self.email_entry.grid(row=1, column=1, columnspan=2, padx=10, pady=15)
+        # -- enable ClipboardSupport
+        ClipboardSupport(self.email_entry)
 
         # -- Button
         ttk.Button(
