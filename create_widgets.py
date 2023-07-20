@@ -14,10 +14,8 @@ from ttkbootstrap.tooltip import ToolTip
 
 import url_validator
 from add_videos import AddVideos
-<<<<<<< HEAD
-=======
 from backup_utils import create_backup, restore_backup
->>>>>>> development
+from backup_utils import create_backup, restore_backup
 from chatty_crud import MyDatabase
 from filter_videos import FilterVideos
 from mail_video import MailVideo
@@ -25,10 +23,7 @@ from modify_categories import ModifyCategories
 from modify_videos import ModifyVideos
 from player import VideoPlayer
 from rate_videos import RateVideo
-<<<<<<< HEAD
 from backup_utils import create_backup, restore_backup
-=======
->>>>>>> development
 
 
 class MakeGui(ttk.Window):
