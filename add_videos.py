@@ -183,7 +183,9 @@ class AddVideos:
             command=self._add_video,
         )
 
-        add_button.pack(padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True)
+        add_button.pack(
+            pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
+        )
 
         ToolTip(
             add_button,
