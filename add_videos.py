@@ -1,8 +1,9 @@
 import tkinter as tk
 from tkinter import messagebox
-import ttkbootstrap as ttk
-from ttkbootstrap.tooltip import ToolTip
+import ttkbootstrap as ttk  # type:ignore
+from ttkbootstrap.tooltip import ToolTip  # type:ignore
 from manage_clipboard import ClipboardSupport
+from typing import Any
 
 
 class VideoInfo(tk.Toplevel):
@@ -17,12 +18,12 @@ class VideoInfo(tk.Toplevel):
         self.geometry("550x350")
         self.resizable(False, False)
         self.additional_information: str
-        self.create_widgets()
+        self._create_widgets()
 
         # -- Enable clipboard support on the widget
         ClipboardSupport(self.video_info_text)
 
-    def create_widgets(self) -> None:
+    def _create_widgets(self) -> None:
         """Create the widgets for the VideoInfo dialog."""
         label_info = ttk.Label(self, text="Additional information for the video")
         label_info.pack(pady=5)
@@ -33,7 +34,7 @@ class VideoInfo(tk.Toplevel):
         self.video_info_text = ttk.ScrolledText(scrolled_text_frame)
         self.video_info_text.pack()
 
-        add_button = ttk.Button(buttons_frame, text="Add", command=self.get_info)
+        add_button = ttk.Button(buttons_frame, text="Add", command=self._get_info)
         add_button.pack(side=tk.LEFT, padx=5)
 
         ToolTip(
@@ -42,7 +43,7 @@ class VideoInfo(tk.Toplevel):
             bootstyle="danger",
         )
 
-        close_button = ttk.Button(buttons_frame, text="Close", command=self.cancel)
+        close_button = ttk.Button(buttons_frame, text="Close", command=self._cancel)
         close_button.pack(side=tk.LEFT, padx=5)
 
         ToolTip(
@@ -54,7 +55,7 @@ class VideoInfo(tk.Toplevel):
         buttons_frame.pack(pady=10)
         scrolled_text_frame.pack(padx=5, pady=5)
 
-    def get_info(self) -> None:
+    def _get_info(self) -> None:
         """
         Retrieve the additional information entered in the ScrolledText widget.
 
@@ -68,7 +69,7 @@ class VideoInfo(tk.Toplevel):
         # -- Close the VideoInfo dialog
         self.destroy()
 
-    def cancel(self):
+    def _cancel(self):
         """Close the dialog without storing the information."""
         # -- Close the VideoInfo dialog
         self.destroy()
@@ -82,11 +83,11 @@ class AddVideos:
         Initialize the AddVideos dialog box.
 
         Args:
-            master: The master create_widgets.py script.
+            master: The master create_widgets.py instance.
                     It has some methods that we need.
         """
         self.master = master
-        self.info_dialog = None
+        self.info_dialog: Any = None
 
         # -- Create dialog
         self.addvideos_dialog = tk.Toplevel(self.master)
@@ -95,9 +96,9 @@ class AddVideos:
         self.addvideos_dialog.geometry(self.master.center_window(550, 350))
         self.addvideos_dialog.resizable(False, False)
 
-        self.create_widgets()
+        self._create_widgets()
 
-    def create_widgets(self) -> None:
+    def _create_widgets(self) -> None:
         """Create the widgets for the AddVideos dialog"""
         # -- video_title Label
         self.video_title_label = ttk.Label(self.addvideos_dialog, text="Title")
@@ -130,14 +131,17 @@ class AddVideos:
         video_channel_label = ttk.Label(self.addvideos_dialog, text="Channel")
         video_channel_label.pack(pady=5)
 
+        # -- video_channel Combobox
+        channels = self.master.db._show_channels()
         # --video_channel Entry
-        self.video_channel_var = tk.StringVar()
-        self.video_channel_entry = ttk.Entry(
-            self.addvideos_dialog, width=30, textvariable=self.video_channel_var
+        self.video_channel_var = tk.StringVar(value=channels[0])
+
+        self.cb_video_channel = ttk.Combobox(
+            self.addvideos_dialog, textvariable=self.video_channel_var, values=channels
         )
-        self.video_channel_entry.pack()
-        # -- Enable clipboard support for the entry widgets
-        ClipboardSupport(self.video_channel_entry)
+        # Set default value
+        self.cb_video_channel.current(0)
+        self.cb_video_channel.pack(pady=5)
 
         # --video_categories Label
         video_categories_label = ttk.Label(self.addvideos_dialog, text="Category")
@@ -162,7 +166,7 @@ class AddVideos:
             width=12,
             variable=self.info_var,
             bootstyle="round-toggle",
-            command=self.toggle_info_dialog,
+            command=self._toggle_info_dialog,
         )
         add_info.pack(pady=10)
 
@@ -176,7 +180,7 @@ class AddVideos:
         add_button = ttk.Button(
             self.addvideos_dialog,
             text="Add video",
-            command=self.add_video,
+            command=self._add_video,
         )
 
         add_button.pack(
@@ -209,12 +213,12 @@ class AddVideos:
         # Wait until dialog is destroyed
         self.master.wait_window(self.addvideos_dialog)
 
-    def toggle_info_dialog(self) -> None:
+    def _toggle_info_dialog(self) -> None:
         """Toggle the Additional info dialog."""
         self.info_dialog = VideoInfo() if self.info_var.get() == 1 else ""
         self.info_var.set(0)
 
-    def add_video(self) -> None:
+    def _add_video(self) -> None:
         """
         Validate the video details and add the new video to the database.
 
