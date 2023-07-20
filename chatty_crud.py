@@ -299,7 +299,6 @@ class MyDatabase:
             return result[0] if (result := self.cursor.fetchone()) else ""
         except sqlite3.Error as e:
             print(f"An error occurred while getting video info: {e}")
-        return ""
 
     def get_or_add_category_id(self, category_name: str) -> int:
         """
