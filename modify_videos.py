@@ -1,9 +1,10 @@
 import tkinter as tk
-import ttkbootstrap as ttk
+import ttkbootstrap as ttk  # type:ignore
 from tkinter import messagebox
 from tkinter.scrolledtext import ScrolledText
-from ttkbootstrap.tooltip import ToolTip
+from ttkbootstrap.tooltip import ToolTip  # type:ignore
 from manage_clipboard import ClipboardSupport
+from typing import Any
 
 
 class VideoInfo(tk.Toplevel):
@@ -18,12 +19,12 @@ class VideoInfo(tk.Toplevel):
         self.geometry("550x350")
         self.resizable(False, False)
         self.additional_information = ""
-        self.create_widgets()
+        self._create_widgets()
 
         # -- Enable clipboard support on the widget
         ClipboardSupport(self.video_info_text)
 
-    def create_widgets(self) -> None:
+    def _create_widgets(self) -> None:
         """Create the widgets for the VideoInfo dialog."""
         label_info = ttk.Label(self, text="Additional information for the video")
         label_info.pack(pady=5)
@@ -37,7 +38,7 @@ class VideoInfo(tk.Toplevel):
         self.video_info_text.pack()
 
         # -- Buttons
-        add_button = ttk.Button(buttons_frame, text="Add", command=self.get_info)
+        add_button = ttk.Button(buttons_frame, text="Add", command=self._get_info)
         add_button.pack(side=tk.LEFT, padx=5)
 
         ToolTip(
@@ -46,7 +47,7 @@ class VideoInfo(tk.Toplevel):
             bootstyle="danger",
         )
 
-        close_button = ttk.Button(buttons_frame, text="Close", command=self.cancel)
+        close_button = ttk.Button(buttons_frame, text="Close", command=self._cancel)
         close_button.pack(side=tk.LEFT, padx=5)
 
         ToolTip(
@@ -59,7 +60,7 @@ class VideoInfo(tk.Toplevel):
         buttons_frame.pack(pady=10)
         scrolled_text_frame.pack(padx=5, pady=5)
 
-    def get_info(self) -> None:
+    def _get_info(self) -> None:
         """
         Retrieve the additional information entered in the ScrolledText widget.
 
@@ -73,7 +74,7 @@ class VideoInfo(tk.Toplevel):
         # -- Close the VideoInfo dialog
         self.destroy()
 
-    def cancel(self) -> None:
+    def _cancel(self) -> None:
         """Close the dialog without storing the information."""
         # -- Close the VideoInfo dialog
         self.destroy()
@@ -93,7 +94,7 @@ class ModifyVideos:
         """
         self.master = master
         self.video_data = video_data
-        self.info_dialog = None
+        self.info_dialog = Any
         self.video_info = None
         self.video_id = self.video_data[0]["video_id"]
 
@@ -104,9 +105,9 @@ class ModifyVideos:
         self.modifyvideos_dialog.geometry(self.master.center_window(550, 350))
         self.modifyvideos_dialog.resizable(False, False)
 
-        self.create_widgets()
+        self._create_widgets()
 
-    def create_widgets(self) -> None:
+    def _create_widgets(self) -> None:
         """
         Create the widgets for the ModifyVideos dialog.
 
@@ -145,15 +146,18 @@ class ModifyVideos:
         video_channel_label = ttk.Label(self.modifyvideos_dialog, text="Channel")
         video_channel_label.pack(pady=5)
 
-        # --video_channel Entry
-        self.video_channel = tk.StringVar(value=self.video_data[0]["channel"])
+        # --video_channel Combobox
+        # --get the video channel as a string
+        self.video_channel_var = tk.StringVar(value=self.video_data[0]["channel"])
 
-        self.video_channel_entry = ttk.Entry(
-            self.modifyvideos_dialog, width=30, textvariable=self.video_channel
+        # --store all the channels avaiable
+        channels = self.master.db._show_channels()
+        self.cb_video_channels = ttk.Combobox(
+            self.modifyvideos_dialog,
+            textvariable=self.video_channel_var,
+            values=channels,
         )
-        self.video_channel_entry.pack()
-        # -- Enable clipboard support on the widget
-        ClipboardSupport(self.video_channel_entry)
+        self.cb_video_channels.pack(pady=5)
 
         # --video_categories Label
         video_categories_label = ttk.Label(self.modifyvideos_dialog, text="Category")
@@ -173,7 +177,7 @@ class ModifyVideos:
         self.cb_video_categories.pack(pady=5)
 
         # --add_info Checkbutton
-        self.info_var = tk.IntVar()
+        self.info_var = tk.BooleanVar()
         add_info = ttk.Checkbutton(
             self.modifyvideos_dialog,
             text="Additional info",
@@ -192,11 +196,9 @@ class ModifyVideos:
 
         # --add_button Button
         add_button = ttk.Button(
-            self.modifyvideos_dialog, text="Save changes", command=self.save_values
+            self.modifyvideos_dialog, text="Save changes", command=self._save_values
         )
-        add_button.pack(
-            pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
-        )
+        add_button.pack(padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True)
 
         ToolTip(
             add_button,
@@ -225,14 +227,15 @@ class ModifyVideos:
 
     def toggle_info_dialog(self) -> None:
         """Toggle the Additional info dialog."""
-        self.info_dialog = VideoInfo() if self.info_var.get() == 1 else ""
+        self.info_dialog = VideoInfo() if self.info_var.get() == True else False
+
         self.video_info = self.master.db.get_info_text(self.video_id)
         if self.info_dialog and self.video_info:
             self.info_dialog.video_info_text.insert(tk.END, self.video_info)
 
-        self.info_var.set(0)
+        self.info_var.set(False)
 
-    def save_values(self) -> None:
+    def _save_values(self) -> None:
         """
         Show the values of the current video
 
@@ -246,7 +249,7 @@ class ModifyVideos:
         """
         title: str = self.video_title.get()
         link: str = self.video_link.get()
-        channel: str = self.video_channel.get()
+        channel: str = self.video_channel_var.get()
         category: str = self.category_var.get()
 
         self.master.db.update_video(self.video_id, title, link, channel, category)
@@ -277,8 +280,8 @@ class ModifyVideos:
         """
         Insert the additional information for the video into the database.
         """
-        info_text = self.info_dialog.additional_information
-        self.info_id: int = self.master.db.insert_info(info_text)
+        info_text = self.info_dialog.additional_information  # type:ignore
+        # self.info_id: int = self.master.db.insert_info(info_text)
         # -- Link video and info in the database
         self.master.db.insert_video_info(self.video_id, self.info_id)
 
@@ -292,7 +295,7 @@ class ModifyVideos:
         fields_to_validate = [
             self.video_title.get(),
             self.video_link.get(),
-            self.video_channel.get(),
+            self.video_channel_var.get(),
             self.category_var.get(),
         ]
 
@@ -314,9 +317,9 @@ class ModifyVideos:
         """
         if (
             hasattr(self.info_dialog, "additional_information")
-            and self.info_dialog.additional_information
+            and self.info_dialog.additional_information  # type:ignore
         ):
-            self.info_var.set(0)
+            self.info_var.set(False)
             return True
-        self.info_var.set(0)
+        self.info_var.set(False)
         return False
