@@ -14,6 +14,7 @@ from ttkbootstrap.tooltip import ToolTip
 
 import url_validator
 from add_videos import AddVideos
+from backup_utils import create_backup, restore_backup
 from chatty_crud import MyDatabase
 from filter_videos import FilterVideos
 from mail_video import MailVideo
@@ -21,23 +22,22 @@ from modify_categories import ModifyCategories
 from modify_videos import ModifyVideos
 from player import VideoPlayer
 from rate_videos import RateVideo
-from backup_utils import create_backup, restore_backup
 
 
 class MakeGui(ttk.Window):
     """
-    class for managing the graphical display
+    Manage the graphical display.
     """
 
     def __init__(self) -> None:
         """
-        Initializes the application, setti up the database and creates the widgets.
+        Creates the widgets and setup the database.
 
         Returns:
             None
         """
 
-        super().__init__(themename="solar")
+        super().__init__(themename="darkly")
         self.title("Youtube Videos Management")
         self.geometry("1000x600")
 
@@ -119,8 +119,12 @@ class MakeGui(ttk.Window):
         )
 
         self.treeview.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
         # Configure tags for unavailable videos
         self.treeview.tag_configure("unavailable", foreground="red")
+
+        # Configure tags for information in videos
+        self.treeview.tag_configure("information", foreground="green")
 
         # -- Scrollbar
         scrollbar = ttk.Scrollbar(
@@ -386,13 +390,27 @@ class MakeGui(ttk.Window):
                     "", tk.END, values=(video_id, title, link, channel, rating)
                 )
 
+                # self._colored_info_videos()
         else:
             messagebox.showwarning(
                 title="No videos found", message="Database contains no videos."
             )
 
+        self._colored_info_videos()
+
+    def _colored_info_videos(self) -> None:
+        """Color the records that have additional information."""
+
+        for item in self.treeview.get_children():
+            video_id: int = self.treeview.item(item)["values"][0]
+            if self.db.get_info_id(video_id):
+                self.treeview.item(item, tags=("information",))
+            else:
+                self.treeview.item(item, tags=())
+
     def show_popup_menu(self, event) -> None:
         """Create a context menu with a delay before showing."""
+
         self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(label="Add video", command=self.add_videos)
         self._menu.add_command(label="Delete video", command=self.delete_video)
@@ -401,10 +419,13 @@ class MakeGui(ttk.Window):
         self._menu.add_command(label="Rate videos", command=self.rate_selected_video)
 
         # Define the delay time in milliseconds (adjust as needed)
-        delay_time = 200
+        popup_menu_delay_time = 200
 
         # Schedule the showing of the popup menu after the delay
-        self.after(delay_time, lambda: self._menu.tk_popup(event.x_root, event.y_root))
+        self.after(
+            popup_menu_delay_time,
+            lambda: self._menu.tk_popup(event.x_root, event.y_root),
+        )
 
     def add_videos(self) -> None:
         """
@@ -615,9 +636,9 @@ class MakeGui(ttk.Window):
 
         style = ttk.Style()
         if self.swap_var.get():
-            style.theme_use("lumen")
+            style.theme_use("sandstone")
         else:
-            style.theme_use("solar")
+            style.theme_use("darkly")
 
         # Re apply the font size of the Treeview
         self.style.configure("Treeview", font=("Arial", 12))
