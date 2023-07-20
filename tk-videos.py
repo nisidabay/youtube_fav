@@ -7,14 +7,15 @@ from create_widgets import MakeGui
 
 class Application:
     """
-    Class for managing YouTube videos. It provides functionalities to add,
-    modify, delete, filter, and preview videos, and also send video links
-    via mail. The data is stored and managed using a database.
+    Manage YouTube videos.
+    Provides functionalities to add, modify, delete, filter, watch videos
+    and send video links via mail.
+    The data is stored and managed using an sqlite3 database.
     """
 
     def __init__(self) -> None:
         """
-        Initializes the GUI for the application
+        Initializes the GUI for the application.
         """
 
         # -- Create the graphical display
