@@ -2,6 +2,7 @@
 import contextlib
 import sqlite3
 from tkinter import messagebox
+from typing import Optional
 
 
 class ManageDB:
@@ -144,7 +145,7 @@ class ManageDB:
 
         return None
 
-    def insert_info(self, info: str) -> int | None:
+    def insert_info(self, info: str) -> Optional[int]:
         """
         Insert new video information into the 'info_table'
 
@@ -168,9 +169,9 @@ class ManageDB:
         except sqlite3.Error as e:
             print(f"An error ocurred while inserting info_text: {e}")
 
-        return None
+            return None
 
-    def get_info_id(self, video_id: int) -> int | None:
+    def get_info_id(self, video_id: int) -> Optional[int]:
         """
         Get the info_id from the 'video_info_table'
 
@@ -196,7 +197,7 @@ class ManageDB:
             )
             print(f"An error occurred while retrieving info_id: {e}")
 
-        return None
+            return None
 
     def insert_video_info(self, video_id: int, info_id: int) -> None:
         """Link the video with its info_id in the 'video_info_table'.
