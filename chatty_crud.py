@@ -4,7 +4,7 @@ import sqlite3
 from tkinter import messagebox
 
 
-class MyDatabase:
+class ManageDB:
     """Manage the sqlite3 'videos.db'"""
 
     def __init__(self) -> None:
@@ -1174,7 +1174,7 @@ if __name__ == "__main__":
     # --This is for creating initial default categories that can later be
     # deleted with the modify_categories module inside the GUI.
 
-    db = MyDatabase()
+    db = ManageDB()
     default_categories = db._insert_categories()
     print(default_categories)
     show_categories = db._show_categories()
