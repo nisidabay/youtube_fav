@@ -2,8 +2,6 @@ from tkinter import messagebox
 import threading
 import subprocess
 from add_videos import AddVideos
-from backup_utils import create_backup, restore_backup
-from chatty_crud import ManageDB
 from filter_videos import FilterVideos
 from mail_video import MailVideo
 from modify_categories import ModifyCategories
@@ -35,7 +33,7 @@ class LinkOperations:
         vp = VideoPlayer()
         try:
             threading.Thread(target=vp.watch_browser, args=(link,)).start()
-        except (indexerror, subprocess.subprocesserror):
+        except (IndexError, subprocess.SubprocessError):
             messagebox.showerror("Error", "Failed to preview video!")
 
     def get_link(self, selected_item: tuple) -> str:
@@ -72,61 +70,58 @@ class LinkOperations:
         MailVideo(self.master, link)
 
     def add_links(self) -> None:
-        """
-        show a dialog box to insert videos
+        """Show a dialog box to insert videos."""
 
-        returns:
-            None
-        """
         AddVideos(self.master)
 
     def delete_link(self) -> None:
         """
-        delete the selected videos from the database
+        Delete the selected videos from the database
 
-        returns:
+        Returns:
             None
         """
 
-        _links_to_delete = len(self.selected_item)
+        selected_videos = self.master.treeview.selection()
+        num_videos_to_delete = len(selected_videos)
 
-        if _links_to_delete < 1:
+        if num_videos_to_delete < 1:
             messagebox.showwarning(
                 title="No video selected",
-                message="Please select the range of videos to delete!",
+                message="Please select the range of videos to delete.",
             )
             return
 
-        video_plural = "videos" if _links_to_delete > 1 else "video"
+        video_plural = "videos" if num_videos_to_delete > 1 else "video"
 
         if not messagebox.askyesno(
-            title="Delete link?",
-            message=f"Do you want to delete {_links_to_delete} {video_plural}?",
+            title="Delete video?",
+            message=f"Do you want to delete {num_videos_to_delete} {video_plural}?",
         ):
             return
 
-        # store the video_id
+        # Store the video_id
         videos_to_delete = [
-            self.treeview.item(video)["values"][0] for video in _links_to_delete
+            self.master.treeview.item(video)["values"][0] for video in selected_videos
         ]
 
-        # -- delete the video and related information from the database
+        # -- Delete the video and related information from the database
         for video_id in videos_to_delete:
-            # --delete a video from both 'video_categories_table' and 'videos_table'.
-            self.db.delete_video(video_id)
-            if info_id := self.db.get_info_id(video_id):
-                # --delete a video from both 'info_table' and 'video_info_table'.
-                self.db.delete_info(info_id)
-                self.db.delete_video_info(video_id)
+            # --Delete a video from both 'video_categories_table' and 'videos_table'.
+            self.master.db.delete_video(video_id)
+            if info_id := self.master.db.get_info_id(video_id):
+                # --Delete a video from both 'info_table' and 'video_info_table'.
+                self.master.db.delete_info(info_id)
+                self.master.db.delete_video_info(video_id)
 
-            # --delete a video from both 'rating_table' and 'video_rating_table'.
-            if rating_id := self.db.get_rating_id_for_video(video_id):
-                self.db.delete_rating_for_video(video_id, rating_id)
+            # --Delete a video from both 'rating_table' and 'video_rating_table'.
+            if rating_id := self.master.db.get_rating_id_for_video(video_id):
+                self.master.db.delete_rating_for_video(video_id, rating_id)
 
-        # -- video deleted
+        # -- Video deleted
         messagebox.showinfo(
             title=f"{video_plural.capitalize()} deleted.",
-            message=f"{links_to_delete} {video_plural} deleted!",
+            message=f"{num_videos_to_delete} {video_plural} Deleted",
         )
         self.master.update_data()
 
