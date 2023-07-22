@@ -1,6 +1,7 @@
+#!/usr/bin/python3
 # type: ignore
-# Author: nisidabay
 # A GUI application to manage Youtube videos
+# Author: nisidabay
 
 import os
 from pathlib import Path
