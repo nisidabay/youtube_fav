@@ -334,21 +334,21 @@ class MakeGui(ttk.Window):
     def show_popup_menu(self, event) -> None:
         """Create a context menu with a delay before showing."""
 
-        self._menu = ttk.menu(self, tearoff=0, font=("Arial", 12))
+        self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(
-            label="add video", command=self.link_operations.add_links
+            label="Add video", command=self.link_operations.add_links
         )
         self._menu.add_command(
-            label="delete video", command=self.link_operations.delete_link
+            label="Delete video", command=self.link_operations.delete_link
         )
         self._menu.add_command(
-            label="filter videos", command=self.link_operations.filter_links
+            label="Filter videos", command=self.link_operations.filter_links
         )
         self._menu.add_command(
-            label="modify video", command=self.link_operations.edit_selected_link
+            label="Modify video", command=self.link_operations.edit_selected_link
         )
         self._menu.add_command(
-            label="rate videos", command=self.link_operations.rate_selected_video
+            label="Rate videos", command=self.link_operations.rate_selected_video
         )
 
         # define the delay time in milliseconds (adjust as needed)
