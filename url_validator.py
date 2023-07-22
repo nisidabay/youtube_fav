@@ -9,7 +9,7 @@ from progressbar_dialog import ProgressDialog  # type:ignore
 
 class UrlValidator:
     """
-    Utility class for validating URLs and checking video availability.
+    Check URLs and video availability.
     """
 
     BROWSER_ERROR = (
@@ -17,6 +17,7 @@ class UrlValidator:
     )
 
     broken_links_counter: int = 0
+
     # Validation flag
     validation_flag: bool = True
 
