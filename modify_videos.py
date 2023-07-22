@@ -159,6 +159,9 @@ class ModifyVideos:
         )
         self.cb_video_channels.pack(pady=5)
 
+        # -- Enable clipboard support on the widget
+        ClipboardSupport(self.cb_video_channels)
+
         # --video_categories Label
         video_categories_label = ttk.Label(self.modifyvideos_dialog, text="Category")
         video_categories_label.pack(pady=5)
@@ -175,6 +178,9 @@ class ModifyVideos:
             values=categories,
         )
         self.cb_video_categories.pack(pady=5)
+
+        # -- Enable clipboard support on the widget
+        ClipboardSupport(self.cb_video_categories)
 
         # --add_info Checkbutton
         self.info_var = tk.BooleanVar()

@@ -139,6 +139,9 @@ class AddVideos:
         self.cb_video_channel = ttk.Combobox(
             self.addvideos_dialog, textvariable=self.video_channel_var, values=channels
         )
+        # -- Enable clipboard support on the widget
+        ClipboardSupport(self.cb_video_channel)
+
         # Set default value
         self.cb_video_channel.current(0)
         self.cb_video_channel.pack(pady=5)
@@ -157,6 +160,9 @@ class AddVideos:
         # Set default value
         self.cb_video_categories.current(0)
         self.cb_video_categories.pack(pady=5)
+
+        # -- Enable clipboard support on the widget
+        ClipboardSupport(self.cb_video_categories)
 
         # --add_info Checkbutton
         self.info_var = tk.IntVar()
