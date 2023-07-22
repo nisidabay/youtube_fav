@@ -260,16 +260,17 @@ class ModifyVideos:
 
         self.master.db.update_video(self.video_id, title, link, channel, category)
 
+        # Update, Insert, Delete information
         if self._check_video_info():
             self.info_id = self.master.db.get_info_id(self.video_id)
-            # If the video has no information already let's add it
             if self.info_id is None:
                 self._insert_video_information()
-            # Delete and insert new information
             elif self.info_id:
                 self.master.db.delete_video_info(self.video_id)
                 self.master.db.delete_info(self.info_id)
                 self._insert_video_information()
+        else:
+            self.master.db.delete_video_info(self.video_id)
 
         # -- Refresh and display the new video in the Treeview
         self.master.update_data(query="all")
@@ -289,7 +290,9 @@ class ModifyVideos:
         info_text = self.info_dialog.additional_information  # type:ignore
         self.info_id: int = self.master.db.insert_info(info_text)
         # -- Link video and info in the database
-        self.master.db.insert_video_info(self.video_id, self.info_id)
+        if self.info_id:
+            # -- Link video and info in the database
+            self.master.db.insert_video_info(self.video_id, self.info_id)
 
     def _validate_fields(self) -> bool:
         """
