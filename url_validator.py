@@ -97,8 +97,10 @@ class UrlValidator:
                     and UrlValidator.is_youtube_video_available(video_link)
                 ):
                     treeview.item(item, tags=())
+                    treeview.item(item, tags=("validating"))
                 elif UrlValidator.is_valid_url(video_link):
                     treeview.item(item, tags=())
+                    treeview.item(item, tags=("validating"))
                 else:
                     treeview.item(item, tags=("unavailable",))
                     UrlValidator.broken_links_counter += 1
