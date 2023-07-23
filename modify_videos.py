@@ -288,8 +288,6 @@ class ModifyVideos:
         Insert the additional information for the video into the database.
         """
         info_text = self.info_dialog.additional_information  # type:ignore
-        self.info_id: int = self.master.db.insert_info(info_text)
-        # -- Link video and info in the database
         if self.info_id:
             # -- Link video and info in the database
             self.master.db.insert_video_info(self.video_id, self.info_id)

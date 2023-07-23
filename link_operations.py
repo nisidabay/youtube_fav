@@ -1,6 +1,7 @@
-from tkinter import messagebox
-import threading
 import subprocess
+import threading
+from tkinter import messagebox
+
 from add_videos import AddVideos
 from filter_videos import FilterVideos
 from mail_video import MailVideo
@@ -204,6 +205,7 @@ class LinkOperations:
 
         if confirmation == "yes":
             self.validate_links()
+            self.master.treeview.setup_tags()
 
     def validate_links(self) -> None:
         """Check the links"""
@@ -220,6 +222,7 @@ class LinkOperations:
             messagebox.showwarning(
                 title="No videos found", message="The database has no videos!"
             )
+
 
         return None
 

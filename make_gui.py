@@ -264,7 +264,7 @@ class MakeGui(ttk.Window):
 
         LabelCreator(
             buttons_frame,
-            text="version: 1.3.1",
+            text="version: 1.3.2",
             width=12,
             anchor=tk.W,
             foreground="red",
@@ -321,11 +321,12 @@ class MakeGui(ttk.Window):
 
         self.color_link_with_info()
 
+
     def color_link_with_info(self) -> None:
         """Color the links that have additional information."""
 
         for item in self.treeview.get_children():
-            video_id: int = self.treeview.item(item)["values"][0]
+            video_id: int = self.treeview.item(item)["values"][0] # type:ignore
             if self.db.get_info_id(video_id):
                 self.treeview.item(item, tags=("information",))
             else:
@@ -470,10 +471,10 @@ class TreeViewSetup(ttk.Treeview):
 
     def setup_headings(self):
         headings = {
-            "video_id": "Video",
+            "video_id": "Link_id",
             "video_title": "Title",
-            "video_link": "Youtube Link",
-            "video_channel": "Channel",
+            "video_link": "Link",
+            "video_channel": "Channel/Site",
             "video_rating": "Rating",
         }
         for key, value in headings.items():
@@ -492,7 +493,8 @@ class TreeViewSetup(ttk.Treeview):
 
     def setup_tags(self):
         self.tag_configure("unavailable", foreground="red")
-        self.tag_configure("information", foreground="orange")
+        self.tag_configure("information", foreground="#008000")
+        self.tag_configure("validating", foreground="#8B008B")
 
 
 class Backup:
