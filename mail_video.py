@@ -32,24 +32,26 @@ class MailVideo:
         self.mail_window.resizable(False, False)
 
         # -- Label
-        ttk.Label(self.mail_window, text="Subject:").grid(
-            row=0, column=0, padx=10, pady=5, sticky="w"
-        )
         ttk.Label(self.mail_window, text="Email address:").grid(
-            row=1, column=0, padx=10, pady=15, sticky="w"
+            row=0, column=0, padx=10, pady=15, sticky="w"
+        )
+        ttk.Label(self.mail_window, text="Subject:").grid(
+            row=1, column=0, padx=10, pady=5, sticky="w"
         )
 
         # -- Entry
+        self.email_entry = ttk.Entry(self.mail_window, width=40)
+        self.email_entry.grid(row=0, column=1, columnspan=2, padx=10, pady=15)
+        self.email_entry.focus_set()
+
+        # -- enable ClipboardSupport
+        ClipboardSupport(self.email_entry)
         self.subject_entry = ttk.Entry(self.mail_window, width=40)
-        self.subject_entry.grid(row=0, column=1, columnspan=2, padx=10, pady=15)
-        self.subject_entry.focus_set()
+        self.subject_entry.grid(row=1, column=1, columnspan=2, padx=10, pady=15)
+
         # -- enable ClipboardSupport
         ClipboardSupport(self.subject_entry)
 
-        self.email_entry = ttk.Entry(self.mail_window, width=40)
-        self.email_entry.grid(row=1, column=1, columnspan=2, padx=10, pady=15)
-        # -- enable ClipboardSupport
-        ClipboardSupport(self.email_entry)
 
         # -- Button
         ttk.Button(
