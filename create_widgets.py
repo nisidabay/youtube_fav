@@ -65,19 +65,19 @@ class TreeViewSetup(ttk.Treeview):
 
         self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
         self._menu.add_command(
-            label="Add link", command=self.parent.link_operations.add_links
+            label="Add video", command=self.parent.link_operations.add_links
         )
         self._menu.add_command(
-            label="Delete link", command=self.parent.link_operations.delete_link
+            label="Delete video", command=self.parent.link_operations.delete_link
         )
         self._menu.add_command(
-            label="Filter links", command=self.parent.link_operations.filter_links
+            label="Filter videos", command=self.parent.link_operations.filter_links
         )
         self._menu.add_command(
-            label="Modify link", command=self.parent.link_operations.edit_selected_link
+            label="Modify video", command=self.parent.link_operations.edit_selected_link
         )
         self._menu.add_command(
-            label="Rate links", command=self.parent.link_operations.rate_selected_video
+            label="Rate videos", command=self.parent.link_operations.rate_selected_video
         )
 
         # define the delay time in milliseconds (adjust as needed)
@@ -114,4 +114,4 @@ class TreeViewSetup(ttk.Treeview):
     def setup_tags(self):
         self.tag_configure("unavailable", foreground="red")
         self.tag_configure("information", foreground="#008000")
-        self.tag_configure("validating", foreground="orange")
+        self.tag_configure("validating", foreground="#8B008B")

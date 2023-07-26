@@ -8,7 +8,6 @@ from ttkbootstrap.tooltip import ToolTip
 
 from backup_utils import create_backup, restore_backup
 from chatty_crud import ManageDB
-from choose_themes import ChooseThemes
 from collap_frame import CollapsingFrame
 from create_widgets import *
 from link_operations import LinkOperations
@@ -36,6 +35,8 @@ class MakeGui(ttk.Window):
         self._pack_widgets()
 
         self._update_treeview()
+        # self.bind("<Button-3>", self.show_popup_menu)
+>>>>>>> 137bda9 (Updated main with development new features)
 
         # Apply styling for Treeview
         self._apply_font_size()
@@ -159,7 +160,6 @@ class MakeGui(ttk.Window):
             text="Download link",
             width=12,
             command=self.link_operations.download_link,
-            bootstyle="info",
         )
         self.download_button.pack(pady=10)
 
@@ -169,27 +169,11 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
-        self.change_theme_button = ButtonCreator(
-            utilities_frame,
-            text="Get theme",
-            width=12,
-            command=lambda: ChooseThemes(self),
-            bootstyle="info",
-        )
-        self.change_theme_button.pack(pady=10)
-
-        ToolTip(
-            self.change_theme_button,
-            text="Change the appearance of the GUI",
-            bootstyle="danger",
-        )
-
         self.mail_button = ButtonCreator(
             utilities_frame,
             text="Mail video",
             width=12,
             command=self.link_operations.mail_link,
-            bootstyle="info",
         )
         self.mail_button.pack(pady=10)
 
@@ -244,16 +228,12 @@ class MakeGui(ttk.Window):
             text="Change theme",
             bootstyle="danger",
         )
-        buttons_frame.add(child=utilities_frame, title="UTILITIES", bootstyle="info")
+        buttons_frame.add(child=utilities_frame, title="UTILITIES")
 
         backup_frame = ttk.Frame(buttons_frame, padding=10)
 
         self.backup_button = ButtonCreator(
-            backup_frame,
-            text="Db backup",
-            width=12,
-            command=Backup.backup,
-            bootstyle="warning",
+            backup_frame, text="Db backup", width=12, command=Backup.backup
         )
         self.backup_button.pack(pady=10)
 
@@ -264,11 +244,7 @@ class MakeGui(ttk.Window):
         )
 
         self.restore_button = ButtonCreator(
-            backup_frame,
-            text="Db restore",
-            width=12,
-            command=Backup.restore,
-            bootstyle="warning",
+            backup_frame, text="Db restore", width=12, command=Backup.restore
         )
         self.restore_button.pack(pady=10)
 
@@ -277,7 +253,7 @@ class MakeGui(ttk.Window):
             text="Restore database",
             bootstyle="danger",
         )
-        buttons_frame.add(child=backup_frame, title="BACKUP", bootstyle="warning")
+        buttons_frame.add(child=backup_frame, title="BACKUP")
 
         quit_frame = ttk.Frame(buttons_frame, padding=10)
         ButtonCreator(
@@ -285,8 +261,17 @@ class MakeGui(ttk.Window):
             text="Exit",
             width=12,
             command=self.exit,
-            bootstyle="secondary",
         ).pack(pady=10)
+
+        LabelCreator(
+            quit_frame,
+            text="Version: 1.3.2",
+            width=12,
+            anchor=tk.CENTER,
+            bootstyle="inverse-danger",
+>>>>>>> 137bda9 (Updated main with development new features)
+        ).pack(pady=10)
+        buttons_frame.add(child=quit_frame, title="QUIT")
 
         # LabelCreator(
         #     quit_frame,

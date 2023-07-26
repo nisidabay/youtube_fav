@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 from pathlib import Path
-import ttkbootstrap as ttk  # type:ignore
+import ttkbootstrap as ttk
 
 # from ttkbootstrap.constants import *
 from ttkbootstrap.style import Bootstyle
@@ -14,6 +14,7 @@ class CollapsingFrame(ttk.Frame):
 
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
+        self.columnconfigure(0, weight=1)
         self.cumulative_rows = 0
 
         # widget images
@@ -65,13 +66,11 @@ class CollapsingFrame(ttk.Frame):
         child.btn = btn
         child.grid(row=self.cumulative_rows + 1, column=0, sticky="nsew")
 
-        child.grid_remove()
         # increment the row assignment
         self.cumulative_rows += 2
 
     def _toggle_open_close(self, child):
         """Open or close the section and change the toggle button
-        image accordingly.
 
         Parameters:
 
@@ -96,13 +95,13 @@ if __name__ == "__main__":
     group1 = ttk.Frame(cf, padding=10)
     for x in range(5):
         ttk.Checkbutton(group1, text=f"Option {x + 1}").pack(fill=ttk.Y)
-    cf.add(child=group1, title="Option Group 1", bootstyle="info")
+    cf.add(child=group1, title="Option Group 1")
 
     # option group 2
     group2 = ttk.Frame(cf, padding=10)
     for x in range(5):
         ttk.Checkbutton(group2, text=f"Option {x + 1}").pack(fill=ttk.Y)
-    cf.add(group2, title="Option Group 2", bootstyle="warning")
+    cf.add(group2, title="Option Group 2", bootstyle="danger")
 
     # option group 3
     group3 = ttk.Frame(cf, padding=10)
