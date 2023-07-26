@@ -6,6 +6,8 @@ from ttkbootstrap.tooltip import ToolTip
 
 from backup_utils import create_backup, restore_backup
 from chatty_crud import ManageDB
+from collap_frame import CollapsingFrame
+from create_widgets import *
 from link_operations import LinkOperations
 from url_validator import UrlValidator
 
@@ -27,7 +29,7 @@ class MakeGui(ttk.Window):
         self._pack_widgets()
 
         self._update_treeview()
-        self.bind("<Button-3>", self.show_popup_menu)
+        # self.bind("<Button-3>", self.show_popup_menu)
 
         # Apply styling for Treeview
         self._apply_font_size()
@@ -38,13 +40,13 @@ class MakeGui(ttk.Window):
         """Creates and packs all the widgets."""
 
         # Frames
-        buttons_frame = FrameCreator()
-        buttons_frame.pack(side=tk.LEFT, padx=10, fill=tk.Y)
+        buttons_frame = CollapsingFrame(self)
+        buttons_frame.pack(side=tk.LEFT, fill=tk.Y)
         main_frame = FrameCreator()
         main_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         # Treeview
-        self.treeview = TreeViewSetup(main_frame)
+        self.treeview = TreeViewSetup(main_frame, parent=self)
 
         self.link_operations = LinkOperations(self)
 
@@ -57,14 +59,10 @@ class MakeGui(ttk.Window):
         # Configure treeview to use the scrollbar
         self.treeview.configure(yscrollcommand=scrollbar.set)
 
-        # Crud label
-        LabelCreator(
-            master=buttons_frame, text="CRUD", anchor=tk.CENTER, font=("bold")
-        ).pack(pady=10)
-
+        crud_frame = ttk.Frame(buttons_frame, padding=10)
         # -- Crud buttons
         self.add_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Add link",
             width=12,
             command=self.link_operations.add_links,
@@ -76,7 +74,7 @@ class MakeGui(ttk.Window):
         )
 
         self.modify_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Edit link",
             width=12,
             command=self.link_operations.edit_selected_link,
@@ -86,7 +84,7 @@ class MakeGui(ttk.Window):
         ToolTip(self.modify_button, text="Edit selected link", bootstyle="danger")
 
         self.delete_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Delete link",
             width=12,
             command=self.link_operations.delete_link,
@@ -96,7 +94,7 @@ class MakeGui(ttk.Window):
         ToolTip(self.delete_button, text="Delete selected links", bootstyle="danger")
 
         self.filter_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Filter links",
             width=12,
             command=self.link_operations.filter_links,
@@ -110,7 +108,7 @@ class MakeGui(ttk.Window):
         )
 
         self.rate_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Rate links",
             width=12,
             command=self.link_operations.rate_selected_video,
@@ -124,7 +122,7 @@ class MakeGui(ttk.Window):
         )
 
         self.manage_categories_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Categories",
             width=12,
             command=self.link_operations.modify_categories,
@@ -138,7 +136,7 @@ class MakeGui(ttk.Window):
         )
 
         self.refresh_button = ButtonCreator(
-            buttons_frame,
+            crud_frame,
             text="Refresh",
             width=12,
             command=self.update_data,
@@ -146,18 +144,12 @@ class MakeGui(ttk.Window):
         self.refresh_button.pack(pady=10)
 
         ToolTip(self.refresh_button, text="Reset filters", bootstyle="danger")
+        buttons_frame.add(child=crud_frame, title="CRUD")
 
-        # -- Separator
-        self.separator = SeparatorCreator(master=buttons_frame).pack(fill=tk.X, pady=10)
-
-        # Utilities label
-        LabelCreator(
-            buttons_frame, text="UTILITIES", width=12, anchor=tk.CENTER, font=("bold")
-        ).pack(pady=10)
-
+        utilities_frame = ttk.Frame(buttons_frame, padding=10)
         # -- Utilities buttons
         self.check_links_button = ButtonCreator(
-            buttons_frame,
+            utilities_frame,
             text="Validate links",
             width=12,
             command=self.link_operations.check_link,
@@ -171,7 +163,7 @@ class MakeGui(ttk.Window):
         )
 
         self.watch_button = ButtonCreator(
-            buttons_frame,
+            utilities_frame,
             text="Watch video",
             width=12,
             command=self.link_operations.watch_link,
@@ -185,7 +177,7 @@ class MakeGui(ttk.Window):
         )
 
         self.mail_button = ButtonCreator(
-            buttons_frame,
+            utilities_frame,
             text="Mail video",
             width=12,
             command=self.link_operations.mail_link,
@@ -200,7 +192,7 @@ class MakeGui(ttk.Window):
 
         self.swap_var = tk.IntVar()
         self.swap_theme_button = CheckButtonCreator(
-            master=buttons_frame,
+            master=utilities_frame,
             text="Swap theme",
             width=12,
             variable=self.swap_var,
@@ -214,17 +206,12 @@ class MakeGui(ttk.Window):
             text="Change appearance",
             bootstyle="danger",
         )
+        buttons_frame.add(child=utilities_frame, title="UTILITIES")
 
-        # Separator
-        SeparatorCreator(master=buttons_frame).pack(fill=tk.X, pady=10)
-
-        # -- backup label
-        LabelCreator(
-            buttons_frame, text="BACKUP", width=12, anchor=tk.CENTER, font=("bold")
-        ).pack(pady=10)
+        backup_frame = ttk.Frame(buttons_frame, padding=10)
 
         self.backup_button = ButtonCreator(
-            buttons_frame, text="Db backup", width=12, command=Backup.backup
+            backup_frame, text="Db backup", width=12, command=Backup.backup
         )
         self.backup_button.pack(pady=10)
 
@@ -235,7 +222,7 @@ class MakeGui(ttk.Window):
         )
 
         self.restore_button = ButtonCreator(
-            buttons_frame, text="Db restore", width=12, command=Backup.restore
+            backup_frame, text="Db restore", width=12, command=Backup.restore
         )
         self.restore_button.pack(pady=10)
 
@@ -244,31 +231,24 @@ class MakeGui(ttk.Window):
             text="Restore database",
             bootstyle="danger",
         )
+        buttons_frame.add(child=backup_frame, title="BACKUP")
 
-        # Separator
-        SeparatorCreator(master=buttons_frame).pack(fill=tk.X, pady=10)
-
-        self.exit_button = ButtonCreator(
-            buttons_frame, text="Exit", width=12, command=self.exit
-        )
-        self.exit_button.pack(pady=10)
-
-        ToolTip(
-            self.exit_button,
-            text="Exit the application",
-            bootstyle="danger",
-        )
-
-        # Separator
-        SeparatorCreator(master=buttons_frame).pack(fill=tk.X, pady=10)
+        quit_frame = ttk.Frame(buttons_frame, padding=10)
+        ButtonCreator(
+            quit_frame,
+            text="Exit",
+            width=12,
+            command=self.exit,
+        ).pack(pady=10)
 
         LabelCreator(
-            buttons_frame,
-            text="version: 1.3.2",
+            quit_frame,
+            text="Version: 1.3.2",
             width=12,
-            anchor=tk.W,
-            foreground="red",
+            anchor=tk.CENTER,
+            bootstyle="inverse-danger",
         ).pack(pady=10)
+        buttons_frame.add(child=quit_frame, title="QUIT")
 
         # Update the data to display
         self.update_data()
@@ -321,45 +301,15 @@ class MakeGui(ttk.Window):
 
         self.color_link_with_info()
 
-
     def color_link_with_info(self) -> None:
         """Color the links that have additional information."""
 
         for item in self.treeview.get_children():
-            video_id: int = self.treeview.item(item)["values"][0] # type:ignore
+            video_id: int = self.treeview.item(item)["values"][0]  # type:ignore
             if self.db.get_info_id(video_id):
                 self.treeview.item(item, tags=("information",))
             else:
                 self.treeview.item(item, tags=())
-
-    def show_popup_menu(self, event) -> None:
-        """Create a context menu with a delay before showing."""
-
-        self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
-        self._menu.add_command(
-            label="Add video", command=self.link_operations.add_links
-        )
-        self._menu.add_command(
-            label="Delete video", command=self.link_operations.delete_link
-        )
-        self._menu.add_command(
-            label="Filter videos", command=self.link_operations.filter_links
-        )
-        self._menu.add_command(
-            label="Modify video", command=self.link_operations.edit_selected_link
-        )
-        self._menu.add_command(
-            label="Rate videos", command=self.link_operations.rate_selected_video
-        )
-
-        # define the delay time in milliseconds (adjust as needed)
-        popup_menu_delay_time = 200
-
-        # schedule the showing of the popup menu after the delay
-        self.after(
-            popup_menu_delay_time,
-            lambda: self._menu.tk_popup(event.x_root, event.y_root),
-        )
 
     def swap_theme(self) -> None:
         """Change the application appearance
@@ -418,83 +368,6 @@ class Database(ManageDB):
 
     def __init__(self):
         super().__init__()
-
-
-class FrameCreator(ttk.Frame):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
-class ButtonCreator(ttk.Button):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
-class LabelCreator(ttk.Label):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
-class CheckButtonCreator(ttk.Checkbutton):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
-class SeparatorCreator(ttk.Separator):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
-class ScrollbarCreator(ttk.Scrollbar):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
-class TreeViewSetup(ttk.Treeview):
-    def __init__(self, main_frame):
-        super().__init__(
-            main_frame,
-            columns=(
-                "video_id",
-                "video_title",
-                "video_link",
-                "video_channel",
-                "video_rating",
-            ),
-            show="headings",
-            style="primary",
-        )
-        self.setup_headings()
-        self.setup_columns()
-        self.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.setup_tags()
-
-    def setup_headings(self):
-        headings = {
-            "video_id": "Link_id",
-            "video_title": "Title",
-            "video_link": "Link",
-            "video_channel": "Channel/Site",
-            "video_rating": "Rating",
-        }
-        for key, value in headings.items():
-            self.heading(key, text=value, anchor=tk.W)
-
-    def setup_columns(self):
-        column_configs = {
-            "video_id": {"width": 15, "minwidth": 15},
-            "video_title": {"width": 400, "minwidth": 150},
-            "video_link": {"width": 400, "minwidth": 150},
-            "video_channel": {"width": 150, "minwidth": 50},
-            "video_rating": {"width": 150, "minwidth": 50},
-        }
-        for key, value in column_configs.items():
-            self.column(key, anchor=tk.W, stretch=True, **value)
-
-    def setup_tags(self):
-        self.tag_configure("unavailable", foreground="red")
-        self.tag_configure("information", foreground="#008000")
-        self.tag_configure("validating", foreground="#8B008B")
 
 
 class Backup:
