@@ -3,6 +3,7 @@ import threading
 from tkinter import messagebox
 
 from add_videos import AddVideos
+from download_link import DownloadLink
 from filter_videos import FilterVideos
 from mail_video import MailVideo
 from modify_categories import ModifyCategories
@@ -69,6 +70,25 @@ class LinkOperations:
             return
 
         MailVideo(self.master, link)
+
+    def download_link(self) -> None:
+        """Download link"""
+
+        if selected_item := self.master.treeview.selection():
+            link = self.get_link(selected_item)
+        else:
+            messagebox.showwarning(
+                title="No link selected", message="Please select a link to download!"
+            )
+            return
+
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will download the link.\n\nContinue?",
+        )
+
+        if confirmation == "yes":
+            DownloadLink.download(link)
 
     def add_links(self) -> None:
         """Show a dialog box to insert videos."""
@@ -222,7 +242,6 @@ class LinkOperations:
             messagebox.showwarning(
                 title="No videos found", message="The database has no videos!"
             )
-
 
         return None
 

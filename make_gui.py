@@ -148,6 +148,33 @@ class MakeGui(ttk.Window):
 
         utilities_frame = ttk.Frame(buttons_frame, padding=10)
         # -- Utilities buttons
+        self.download_button = ButtonCreator(
+            utilities_frame,
+            text="Download link",
+            width=12,
+            command=self.link_operations.download_link,
+        )
+        self.download_button.pack(pady=10)
+
+        ToolTip(
+            self.download_button,
+            text="Download the link",
+            bootstyle="danger",
+        )
+
+        self.mail_button = ButtonCreator(
+            utilities_frame,
+            text="Mail video",
+            width=12,
+            command=self.link_operations.mail_link,
+        )
+        self.mail_button.pack(pady=10)
+
+        ToolTip(
+            self.mail_button,
+            text="Mail the selected video",
+            bootstyle="danger",
+        )
         self.check_links_button = ButtonCreator(
             utilities_frame,
             text="Validate links",
@@ -173,20 +200,6 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.watch_button,
             text="Watch video in the browser",
-            bootstyle="danger",
-        )
-
-        self.mail_button = ButtonCreator(
-            utilities_frame,
-            text="Mail video",
-            width=12,
-            command=self.link_operations.mail_link,
-        )
-        self.mail_button.pack(pady=10)
-
-        ToolTip(
-            self.mail_button,
-            text="Mail the selected video",
             bootstyle="danger",
         )
 

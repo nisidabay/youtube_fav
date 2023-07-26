@@ -17,7 +17,7 @@ def _chdir_backup_dir() -> None:
     """Change dir to backup directory"""
 
     # Change dir to backup directory
-    os.chdir(script_dir / backup_dir)
+    os.chdir(backup_dir)
 
 
 def restore_backup() -> None:
