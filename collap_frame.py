@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 from pathlib import Path
-import ttkbootstrap as ttk
+import ttkbootstrap as ttk  # type:ignore
 
 # from ttkbootstrap.constants import *
 from ttkbootstrap.style import Bootstyle
@@ -14,7 +14,6 @@ class CollapsingFrame(ttk.Frame):
 
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
-        self.columnconfigure(0, weight=1)
         self.cumulative_rows = 0
 
         # widget images
@@ -60,17 +59,31 @@ class CollapsingFrame(ttk.Frame):
         btn = ttk.Button(
             master=frm, image=self.images[0], bootstyle=style_color, command=_func
         )
+        header = ttk.Label(master=frm, text=title, bootstyle=(style_color, "inverse"))
+        if kwargs.get("textvariable"):
+            header.configure(textvariable=kwargs.get("textvariable"))
+        header.pack(side=ttk.LEFT, fill=ttk.BOTH, padx=10)
+
+        # header toggle button
+        def _func(c=child):
+            return self._toggle_open_close(c)
+
+        btn = ttk.Button(
+            master=frm, image=self.images[0], bootstyle=style_color, command=_func
+        )
         btn.pack(side=ttk.RIGHT)
 
         # assign toggle button to child so that it can be toggled
         child.btn = btn
         child.grid(row=self.cumulative_rows + 1, column=0, sticky="nsew")
 
+        child.grid_remove()
         # increment the row assignment
         self.cumulative_rows += 2
 
     def _toggle_open_close(self, child):
         """Open or close the section and change the toggle button
+        image accordingly.
 
         Parameters:
 
@@ -95,13 +108,13 @@ if __name__ == "__main__":
     group1 = ttk.Frame(cf, padding=10)
     for x in range(5):
         ttk.Checkbutton(group1, text=f"Option {x + 1}").pack(fill=ttk.Y)
-    cf.add(child=group1, title="Option Group 1")
+    cf.add(child=group1, title="Option Group 1", bootstyle="info")
 
     # option group 2
     group2 = ttk.Frame(cf, padding=10)
     for x in range(5):
         ttk.Checkbutton(group2, text=f"Option {x + 1}").pack(fill=ttk.Y)
-    cf.add(group2, title="Option Group 2", bootstyle="danger")
+    cf.add(group2, title="Option Group 2", bootstyle="warning")
 
     # option group 3
     group3 = ttk.Frame(cf, padding=10)

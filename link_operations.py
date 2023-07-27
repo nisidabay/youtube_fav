@@ -42,7 +42,7 @@ class LinkOperations:
             try:
                 threading.Thread(target=vp.watch_browser, args=(link,)).start()
             except (IndexError, subprocess.SubprocessError):
-                messagebox.showerror("Error", "Failed to preview link!")
+                messagebox.showerror("Error", "Failed to preview video!")
 
     def get_link(self, selected_item: tuple) -> str:
         """

@@ -4,6 +4,11 @@ import threading
 from pathlib import Path
 from tkinter import messagebox
 
+<<<<<<< HEAD
+=======
+from progressbar_dialog import ProgressDialog  # type:ignore
+
+>>>>>>> development
 # Get the script directory
 script_dir = Path(__file__).resolve().parent
 
@@ -22,6 +27,13 @@ class DownloadLink:
 
     @staticmethod
     def download(link: str) -> None:
+<<<<<<< HEAD
+=======
+        progress_dialog = ProgressDialog()
+        progress_dialog.label.configure(text="Downloading link ...")
+        progress_dialog.start()
+
+>>>>>>> development
         def _download() -> None:
             try:
                 _chdir(download_dir)
@@ -31,6 +43,10 @@ class DownloadLink:
                 )
 
                 if is_link_downloaded.returncode == 0:
+<<<<<<< HEAD
+=======
+                    progress_dialog.stop()
+>>>>>>> development
                     messagebox.showinfo(
                         title="Link Downloaded",
                         message="Video link downloaded in <downloaded_links> folder!",
