@@ -5,6 +5,11 @@ from pathlib import Path
 from tkinter import messagebox
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+from progressbar_dialog import ProgressDialog  # type:ignore
+
+>>>>>>> development
 =======
 from progressbar_dialog import ProgressDialog  # type:ignore
 
@@ -28,11 +33,17 @@ class DownloadLink:
     @staticmethod
     def download(link: str) -> None:
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> development
         progress_dialog = ProgressDialog()
         progress_dialog.label.configure(text="Downloading link ...")
         progress_dialog.start()
 
+<<<<<<< HEAD
+>>>>>>> development
+=======
 >>>>>>> development
         def _download() -> None:
             try:
@@ -44,6 +55,10 @@ class DownloadLink:
 
                 if is_link_downloaded.returncode == 0:
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+                    progress_dialog.stop()
+>>>>>>> development
 =======
                     progress_dialog.stop()
 >>>>>>> development
