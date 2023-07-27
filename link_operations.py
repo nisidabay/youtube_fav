@@ -32,11 +32,17 @@ class LinkOperations:
             )
             return
 
-        vp = VideoPlayer()
-        try:
-            threading.Thread(target=vp.watch_browser, args=(link,)).start()
-        except (IndexError, subprocess.SubprocessError):
-            messagebox.showerror("Error", "Failed to preview video!")
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will preview the link in the browser.\n\nContinue?",
+        )
+
+        if confirmation == "yes":
+            vp = VideoPlayer()
+            try:
+                threading.Thread(target=vp.watch_browser, args=(link,)).start()
+            except (IndexError, subprocess.SubprocessError):
+                messagebox.showerror("Error", "Failed to preview video!")
 
     def get_link(self, selected_item: tuple) -> str:
         """
