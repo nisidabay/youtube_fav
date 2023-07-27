@@ -20,7 +20,6 @@ class VideoPlayer:
         Note: An error message box is shown if video playback fails.
         """
 
-        messagebox.showinfo("Information", "Video will be displayed in the application")
         try:
             subprocess.Popen(["mpv", video_link])
         except (IndexError, subprocess.SubprocessError):
@@ -36,7 +35,6 @@ class VideoPlayer:
         Note: An error message box is shown if video playback fails.
         """
 
-        messagebox.showinfo("Information", "Video will be displayed in the browser")
         try:
             threading.Thread(target=webbrowser.open, args=(video_link,)).start()
         except webbrowser.Error:
