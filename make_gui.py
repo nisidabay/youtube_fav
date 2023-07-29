@@ -1,24 +1,31 @@
 import tkinter as tk
+from pathlib import Path
 from tkinter import messagebox
 
 import ttkbootstrap as ttk
+import yaml
 from ttkbootstrap.tooltip import ToolTip
 
 from backup_utils import create_backup, restore_backup
 from chatty_crud import ManageDB
+from choose_themes import ChooseThemes
 from collap_frame import CollapsingFrame
 from create_widgets import *
 from link_operations import LinkOperations
 from url_validator import UrlValidator
 
+script_dir = Path(__file__).resolve().parent
+
 
 class MakeGui(ttk.Window):
-    """
-    Create the graphical display.
-    """
+    """Create the graphical display."""
 
     def __init__(self) -> None:
-        super().__init__(themename="darkly")
+        # Return self.themes
+        self._get_default_themes()
+        primary_theme: str = self.themes["dark_theme"]
+
+        super().__init__(themename=primary_theme)
         self.title("Video Links Management")
         self.geometry("1000x600")
 
@@ -29,7 +36,6 @@ class MakeGui(ttk.Window):
         self._pack_widgets()
 
         self._update_treeview()
-        # self.bind("<Button-3>", self.show_popup_menu)
 
         # Apply styling for Treeview
         self._apply_font_size()
@@ -163,6 +169,21 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
+        self.change_theme_button = ButtonCreator(
+            utilities_frame,
+            text="Get theme",
+            width=12,
+            command=lambda: ChooseThemes(self),
+            bootstyle="info",
+        )
+        self.change_theme_button.pack(pady=10)
+
+        ToolTip(
+            self.change_theme_button,
+            text="Change the appearance of the GUI",
+            bootstyle="danger",
+        )
+
         self.mail_button = ButtonCreator(
             utilities_frame,
             text="Mail video",
@@ -220,7 +241,7 @@ class MakeGui(ttk.Window):
 
         ToolTip(
             self.swap_theme_button,
-            text="Change appearance",
+            text="Change theme",
             bootstyle="danger",
         )
         buttons_frame.add(child=utilities_frame, title="UTILITIES", bootstyle="info")
@@ -267,13 +288,13 @@ class MakeGui(ttk.Window):
             bootstyle="secondary",
         ).pack(pady=10)
 
-        LabelCreator(
-            quit_frame,
-            text="Version: 1.3.2",
-            width=12,
-            anchor=tk.CENTER,
-            bootstyle="inverse-danger",
-        ).pack(pady=10)
+        # LabelCreator(
+        #     quit_frame,
+        #     text="Version: 1.3.2",
+        #     width=12,
+        #     anchor=tk.CENTER,
+        #     bootstyle="inverse-danger",
+        # ).pack(pady=10)
         buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
         # Update the data to display
@@ -344,12 +365,27 @@ class MakeGui(ttk.Window):
             None
         """
 
-        if self.swap_var.get():
-            self.style.theme_use("sandstone")
+        # Get the default themes
+        self._get_default_themes()
+
+        if self.swap_var.get() == 0:
+            self.primary_theme: str = self.themes["dark_theme"]
+            self.style.theme_use(self.primary_theme)
         else:
-            self.style.theme_use("darkly")
+            secondary_theme: str = self.themes["light_theme"]
+            self.style.theme_use(secondary_theme)
 
         self._apply_font_size()
+        self.update_idletasks()
+
+    def _get_default_themes(self) -> dict:
+        """Get the default themes from yaml_file"""
+
+        yaml_file = script_dir.joinpath("default_themes.yaml")
+        with open(yaml_file, "r") as yf:
+            self.themes: dict = yaml.safe_load(yf)
+
+        return self.themes
 
     def _apply_font_size(self) -> None:
         """Set persistent font size accross themes"""
