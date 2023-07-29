@@ -36,11 +36,6 @@ class MakeGui(ttk.Window):
         self._pack_widgets()
 
         self._update_treeview()
-<<<<<<< HEAD
-        # self.bind("<Button-3>", self.show_popup_menu)
->>>>>>> 137bda9 (Updated main with development new features)
-=======
->>>>>>> 0b3429f (Squashed commit of the following:)
 
         # Apply styling for Treeview
         self._apply_font_size()
@@ -293,33 +288,13 @@ class MakeGui(ttk.Window):
             bootstyle="secondary",
         ).pack(pady=10)
 
-<<<<<<< HEAD
         LabelCreator(
             quit_frame,
             text="Version: 1.3.2",
             width=12,
             anchor=tk.CENTER,
             bootstyle="inverse-danger",
->>>>>>> 137bda9 (Updated main with development new features)
         ).pack(pady=10)
-=======
-        # LabelCreator(
-        #     quit_frame,
-        #     text="Version: 1.3.2",
-        #     width=12,
-        #     anchor=tk.CENTER,
-        #     bootstyle="inverse-danger",
-        # ).pack(pady=10)
->>>>>>> 0b3429f (Squashed commit of the following:)
-        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
-
-        # LabelCreator(
-        #     quit_frame,
-        #     text="Version: 1.3.2",
-        #     width=12,
-        #     anchor=tk.CENTER,
-        #     bootstyle="inverse-danger",
-        # ).pack(pady=10)
         buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
         # Update the data to display
