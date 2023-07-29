@@ -8,6 +8,7 @@ from ttkbootstrap.tooltip import ToolTip
 
 from backup_utils import create_backup, restore_backup
 from chatty_crud import ManageDB
+from choose_themes import ChooseThemes
 from collap_frame import CollapsingFrame
 from create_widgets import *
 from link_operations import LinkOperations
@@ -286,7 +287,6 @@ class MakeGui(ttk.Window):
             command=self.exit,
             bootstyle="secondary",
         ).pack(pady=10)
-        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
         # LabelCreator(
         #     quit_frame,
