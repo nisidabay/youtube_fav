@@ -111,6 +111,7 @@ class UrlValidator:
             if UrlValidator.broken_links_counter == 0:
                 _message = "All links are valid!"
             elif UrlValidator.broken_links_counter == 1:
+<<<<<<< HEAD
                 _message = f"{UrlValidator.broken_links_counter} invalid link found!"
             elif UrlValidator.broken_links_counter > 1:
                 _message = f"{UrlValidator.broken_links_counter} invalid links found!"
@@ -118,6 +119,15 @@ class UrlValidator:
             messagebox.showinfo(
                 title="Checking links",
                 message=f"{_message}",
+=======
+                _message = "invalid link found!"
+            else:
+                _message = "invalid links found!"
+
+            messagebox.showinfo(
+                title="Checking links",
+                message=f"{UrlValidator.broken_links_counter} {_message}",
+>>>>>>> 0b3429f (Squashed commit of the following:)
             )
             # Reset counter
             UrlValidator.broken_links_counter = 0

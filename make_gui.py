@@ -35,8 +35,11 @@ class MakeGui(ttk.Window):
         self._pack_widgets()
 
         self._update_treeview()
+<<<<<<< HEAD
         # self.bind("<Button-3>", self.show_popup_menu)
 >>>>>>> 137bda9 (Updated main with development new features)
+=======
+>>>>>>> 0b3429f (Squashed commit of the following:)
 
         # Apply styling for Treeview
         self._apply_font_size()
@@ -170,6 +173,21 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
+        self.change_theme_button = ButtonCreator(
+            utilities_frame,
+            text="Get theme",
+            width=12,
+            command=lambda: ChooseThemes(self),
+            bootstyle="info",
+        )
+        self.change_theme_button.pack(pady=10)
+
+        ToolTip(
+            self.change_theme_button,
+            text="Change the appearance of the GUI",
+            bootstyle="danger",
+        )
+
         self.mail_button = ButtonCreator(
             utilities_frame,
             text="Mail video",
@@ -273,7 +291,9 @@ class MakeGui(ttk.Window):
             command=self.exit,
             bootstyle="secondary",
         ).pack(pady=10)
+        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
+<<<<<<< HEAD
         LabelCreator(
             quit_frame,
             text="Version: 1.3.2",
@@ -282,6 +302,15 @@ class MakeGui(ttk.Window):
             bootstyle="inverse-danger",
 >>>>>>> 137bda9 (Updated main with development new features)
         ).pack(pady=10)
+=======
+        # LabelCreator(
+        #     quit_frame,
+        #     text="Version: 1.3.2",
+        #     width=12,
+        #     anchor=tk.CENTER,
+        #     bootstyle="inverse-danger",
+        # ).pack(pady=10)
+>>>>>>> 0b3429f (Squashed commit of the following:)
         buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
         # LabelCreator(
