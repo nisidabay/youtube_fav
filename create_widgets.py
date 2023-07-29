@@ -114,8 +114,4 @@ class TreeViewSetup(ttk.Treeview):
     def setup_tags(self):
         self.tag_configure("unavailable", foreground="red")
         self.tag_configure("information", foreground="#008000")
-<<<<<<< HEAD
-        self.tag_configure("validating", foreground="#8B008B")
-=======
         self.tag_configure("validating", foreground="orange")
->>>>>>> development
