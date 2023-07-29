@@ -119,11 +119,11 @@ class LinkOperations:
             )
             return
 
-        video_plural = "videos" if num_videos_to_delete > 1 else "video"
+        _links = "links" if num_videos_to_delete > 1 else "link"
 
         if not messagebox.askyesno(
             title="Delete video?",
-            message=f"Do you want to delete {num_videos_to_delete} {video_plural}?",
+            message=f"Do you want to delete {num_videos_to_delete} {_links}?",
         ):
             return
 
@@ -147,8 +147,8 @@ class LinkOperations:
 
         # -- Video deleted
         messagebox.showinfo(
-            title=f"{video_plural.capitalize()} deleted.",
-            message=f"{num_videos_to_delete} {video_plural} Deleted",
+            title=f"{_links.capitalize()} deleted.",
+            message=f"{num_videos_to_delete} {_links} deleted!",
         )
         self.master.update_data()
 
@@ -236,7 +236,8 @@ class LinkOperations:
     def validate_links(self) -> None:
         """Check the links"""
 
-        self.validating_links_active = True
+        # Set the flag to the parent to avoid exit the application
+        self.master.validating_links_active = True
 
         # The database contains records
         if self.master.query_videos:

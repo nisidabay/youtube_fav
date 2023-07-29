@@ -108,9 +108,16 @@ class UrlValidator:
             progress_dialog.stop()
             UrlValidator.validation_flag = False
 
+            if UrlValidator.broken_links_counter == 0:
+                _message = "All links are valid!"
+            elif UrlValidator.broken_links_counter == 1:
+                _message = "invalid link found!"
+            else:
+                _message = "invalid links found!"
+
             messagebox.showinfo(
                 title="Checking links",
-                message=f"{UrlValidator.broken_links_counter} Invalid links found.",
+                message=f"{UrlValidator.broken_links_counter} {_message}",
             )
 
         threading.Thread(target=_validate).start()
