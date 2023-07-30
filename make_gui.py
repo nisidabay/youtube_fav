@@ -296,7 +296,6 @@ class MakeGui(ttk.Window):
         #     anchor=tk.CENTER,
         #     bootstyle="inverse-danger",
         # ).pack(pady=10)
-        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
         # Update the data to display
         self.update_data()
