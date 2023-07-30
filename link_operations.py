@@ -42,7 +42,7 @@ class LinkOperations:
             try:
                 threading.Thread(target=vp.watch_browser, args=(link,)).start()
             except (IndexError, subprocess.SubprocessError):
-                messagebox.showerror("Error", "Failed to preview video!")
+                messagebox.showerror("Error", "Failed to preview link!")
 
     def get_link(self, selected_item: tuple) -> str:
         """
@@ -71,7 +71,7 @@ class LinkOperations:
             link = self.get_link(selected_item)
         else:
             messagebox.showwarning(
-                title="No video selected", message="Please select a video to e-mail!"
+                title="No link selected", message="Please select a link to e-mail!"
             )
             return
 
@@ -110,20 +110,20 @@ class LinkOperations:
         """
 
         selected_videos = self.master.treeview.selection()
-        num_videos_to_delete = len(selected_videos)
+        num_links_to_delete = len(selected_videos)
 
-        if num_videos_to_delete < 1:
+        if num_links_to_delete < 1:
             messagebox.showwarning(
-                title="No video selected",
-                message="Please select the range of videos to delete.",
+                title="No link selected",
+                message="Please select the range of links to delete.",
             )
             return
 
-        _links = "links" if num_videos_to_delete > 1 else "link"
+        _links = "links" if num_links_to_delete > 1 else "link"
 
         if not messagebox.askyesno(
-            title="Delete video?",
-            message=f"Do you want to delete {num_videos_to_delete} {_links}?",
+            title="Delete link?",
+            message=f"Do you want to delete {num_links_to_delete} {_links}?",
         ):
             return
 
@@ -148,7 +148,7 @@ class LinkOperations:
         # -- Video deleted
         messagebox.showinfo(
             title=f"{_links.capitalize()} deleted.",
-            message=f"{num_videos_to_delete} {_links} deleted!",
+            message=f"{num_links_to_delete} {_links} deleted!",
         )
         self.master.update_data()
 
@@ -167,7 +167,7 @@ class LinkOperations:
             self._edit_link(video_data)
         else:
             messagebox.showwarning(
-                title="No video selected", message="Please select a video to modify!"
+                title="No link selected", message="Please select a link to modify!"
             )
             return
 
@@ -199,12 +199,12 @@ class LinkOperations:
                 self._rate_video(video_data)
             else:
                 messagebox.showwarning(
-                    title="Select one video", message="Please select one video to rate!"
+                    title="Select one link", message="Please select one link to rate!"
                 )
                 return
         else:
             messagebox.showwarning(
-                title="No video selected", message="Please select a video to rate!"
+                title="No link selected", message="Please select a video to rate!"
             )
             return
 
@@ -247,7 +247,7 @@ class LinkOperations:
             self.master.treeview.update_idletasks()
         else:
             messagebox.showwarning(
-                title="No videos found", message="The database has no videos!"
+                title="No link found", message="The database has no links!"
             )
 
         return None
