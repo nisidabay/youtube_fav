@@ -42,7 +42,7 @@ class LinkOperations:
             try:
                 threading.Thread(target=vp.watch_browser, args=(link,)).start()
             except (IndexError, subprocess.SubprocessError):
-                messagebox.showerror("Error", "Failed to preview video!")
+                messagebox.showerror("Error", "Failed to preview link!")
 
     def get_link(self, selected_item: tuple) -> str:
         """
@@ -119,19 +119,11 @@ class LinkOperations:
             )
             return
 
-<<<<<<< HEAD
-        _links = "links" if num_links_to_delete > 1 else "link"
+        _links = "links" if num_videos_to_delete > 1 else "link"
 
         if not messagebox.askyesno(
             title="Delete link?",
             message=f"Do you want to delete {num_links_to_delete} {_links}?",
-=======
-        _links = "links" if num_videos_to_delete > 1 else "link"
-
-        if not messagebox.askyesno(
-            title="Delete video?",
-            message=f"Do you want to delete {num_videos_to_delete} {_links}?",
->>>>>>> 0b3429f (Squashed commit of the following:)
         ):
             return
 
@@ -156,11 +148,8 @@ class LinkOperations:
         # -- Video deleted
         messagebox.showinfo(
             title=f"{_links.capitalize()} deleted.",
-<<<<<<< HEAD
-            message=f"{num_links_to_delete} {_links} deleted!",
-=======
             message=f"{num_videos_to_delete} {_links} deleted!",
->>>>>>> 0b3429f (Squashed commit of the following:)
+            message=f"{num_links_to_delete} {_links} deleted!",
         )
         self.master.update_data()
 
