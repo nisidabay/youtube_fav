@@ -119,7 +119,7 @@ class LinkOperations:
             )
             return
 
-        _links = "links" if num_videos_to_delete > 1 else "link"
+        _links = "links" if num_links_to_delete > 1 else "link"
 
         if not messagebox.askyesno(
             title="Delete link?",
@@ -148,7 +148,6 @@ class LinkOperations:
         # -- Video deleted
         messagebox.showinfo(
             title=f"{_links.capitalize()} deleted.",
-            message=f"{num_videos_to_delete} {_links} deleted!",
             message=f"{num_links_to_delete} {_links} deleted!",
         )
         self.master.update_data()

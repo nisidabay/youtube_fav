@@ -287,14 +287,15 @@ class MakeGui(ttk.Window):
             command=self.exit,
             bootstyle="secondary",
         ).pack(pady=10)
+        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
-        LabelCreator(
-            quit_frame,
-            text="Version: 1.3.2",
-            width=12,
-            anchor=tk.CENTER,
-            bootstyle="inverse-danger",
-        ).pack(pady=10)
+        # LabelCreator(
+        #     quit_frame,
+        #     text="Version: 1.3.2",
+        #     width=12,
+        #     anchor=tk.CENTER,
+        #     bootstyle="inverse-danger",
+        # ).pack(pady=10)
         buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
 
         # Update the data to display
