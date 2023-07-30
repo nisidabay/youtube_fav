@@ -160,14 +160,7 @@ class MakeGui(ttk.Window):
             text="Download link",
             width=12,
             command=self.link_operations.download_link,
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
             bootstyle="info",
->>>>>>> development
-=======
-            bootstyle="info",
->>>>>>> development
         )
         self.download_button.pack(pady=10)
 
@@ -182,14 +175,7 @@ class MakeGui(ttk.Window):
             text="Mail video",
             width=12,
             command=self.link_operations.mail_link,
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
             bootstyle="info",
->>>>>>> development
-=======
-            bootstyle="info",
->>>>>>> development
         )
         self.mail_button.pack(pady=10)
 
@@ -244,34 +230,16 @@ class MakeGui(ttk.Window):
             text="Change theme",
             bootstyle="danger",
         )
-<<<<<<< HEAD
-<<<<<<< HEAD
-        buttons_frame.add(child=utilities_frame, title="UTILITIES")
-=======
         buttons_frame.add(child=utilities_frame, title="UTILITIES", bootstyle="info")
->>>>>>> development
-=======
-        buttons_frame.add(child=utilities_frame, title="UTILITIES", bootstyle="info")
->>>>>>> development
 
         backup_frame = ttk.Frame(buttons_frame, padding=10)
 
         self.backup_button = ButtonCreator(
-<<<<<<< HEAD
-<<<<<<< HEAD
-            backup_frame, text="Db backup", width=12, command=Backup.backup
-=======
-=======
->>>>>>> development
             backup_frame,
             text="Db backup",
             width=12,
             command=Backup.backup,
             bootstyle="warning",
-<<<<<<< HEAD
->>>>>>> development
-=======
->>>>>>> development
         )
         self.backup_button.pack(pady=10)
 
@@ -282,21 +250,11 @@ class MakeGui(ttk.Window):
         )
 
         self.restore_button = ButtonCreator(
-<<<<<<< HEAD
-<<<<<<< HEAD
-            backup_frame, text="Db restore", width=12, command=Backup.restore
-=======
-=======
->>>>>>> development
             backup_frame,
             text="Db restore",
             width=12,
             command=Backup.restore,
             bootstyle="warning",
-<<<<<<< HEAD
->>>>>>> development
-=======
->>>>>>> development
         )
         self.restore_button.pack(pady=10)
 
@@ -305,15 +263,7 @@ class MakeGui(ttk.Window):
             text="Restore database",
             bootstyle="danger",
         )
-<<<<<<< HEAD
-<<<<<<< HEAD
-        buttons_frame.add(child=backup_frame, title="BACKUP")
-=======
         buttons_frame.add(child=backup_frame, title="BACKUP", bootstyle="warning")
->>>>>>> development
-=======
-        buttons_frame.add(child=backup_frame, title="BACKUP", bootstyle="warning")
->>>>>>> development
 
         quit_frame = ttk.Frame(buttons_frame, padding=10)
         ButtonCreator(
@@ -321,14 +271,7 @@ class MakeGui(ttk.Window):
             text="Exit",
             width=12,
             command=self.exit,
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
             bootstyle="secondary",
->>>>>>> development
-=======
-            bootstyle="secondary",
->>>>>>> development
         ).pack(pady=10)
 
         LabelCreator(
@@ -339,15 +282,7 @@ class MakeGui(ttk.Window):
             bootstyle="inverse-danger",
 >>>>>>> 137bda9 (Updated main with development new features)
         ).pack(pady=10)
-<<<<<<< HEAD
-<<<<<<< HEAD
-        buttons_frame.add(child=quit_frame, title="QUIT")
-=======
         buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
->>>>>>> development
-=======
-        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
->>>>>>> development
 
         # LabelCreator(
         #     quit_frame,
