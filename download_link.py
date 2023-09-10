@@ -31,7 +31,7 @@ class DownloadLink:
         def _download() -> None:
             try:
                 _chdir(download_dir)
-                command = ["yt-dlp", "-f", "bestvideo+bestaudio", link]
+                command = ["yt-dlp", "-v", "-U", "-f", "bestvideo+bestaudio", link]
                 is_link_downloaded = subprocess.run(
                     command, stdout=subprocess.PIPE, text=True
                 )
@@ -40,7 +40,7 @@ class DownloadLink:
                     progress_dialog.stop()
                     messagebox.showinfo(
                         title="Link Downloaded",
-                        message="Video link downloaded in <downloaded_links> folder!",
+                        message="Video link downloaded in [downloaded_links] folder!",
                     )
                 else:
                     raise subprocess.SubprocessError
