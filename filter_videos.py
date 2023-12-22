@@ -1,5 +1,6 @@
 # type: ignore
 import tkinter as tk
+
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
 
@@ -34,6 +35,7 @@ class FilterVideos:
         channels = self.master.db._show_channels()
 
         # -- Get values from list
+        #  TODO:  Add a blank rating for "unwatched videos"
         ratings = ["*", "**", "***", "****", "*****"]
 
         # -- tk variables. Store the values from the database
@@ -156,6 +158,7 @@ class FilterVideos:
             self.master.update_data("channel", channel)
         elif self.radios_var.get() == 3:
             rating = self.ratings_var.get()
+            # NOTE:  This is where the "rating filter" is  done
             self.master.update_data("rating", rating)
 
     def enable_combobox(self) -> None:
