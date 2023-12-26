@@ -135,6 +135,7 @@ class RateVideo:
 
         # -- If the link already has a rating this is an update
         if self.master.db.get_rating_id_for_video(self.link_id):
+            #  WARNING:  update is not used
             if update := self.master.db.update_rating_for_video(
                 self.link_id, current_rating
             ):
