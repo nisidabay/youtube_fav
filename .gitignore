@@ -162,6 +162,3 @@ cython_debug/
 *.bk
 *.db
 downloaded_links/
-
-# Sourcery
-.sourcery.yaml

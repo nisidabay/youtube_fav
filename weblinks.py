@@ -1,4 +1,4 @@
-#!/home/nisidabay/bin/youtube_fav/weblinks/bin/python3
+#!/usr/bin/python3
 # type: ignore
 # A GUI application to manage Youtube videos
 # Author: nisidabay

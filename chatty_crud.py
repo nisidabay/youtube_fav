@@ -105,8 +105,8 @@ class ManageDB:
             return []
 
     def insert_video(
-        self, title: str, link: str, channel: str, category: Optional[str | None]
-    ) -> Optional[int | None]:
+        self, title: str, link: str, channel: str, category: str
+    ) -> int | None:
         """
         Insert a new video record into the 'videos_table' and 'video_categories_table'.
 
@@ -129,42 +129,21 @@ class ManageDB:
             # --Get the video_id
             video_id: int | None = self.cursor.lastrowid
 
-            if category:
-                category_id = self.get_or_add_category_id(category)
+            category_id = self.get_or_add_category_id(category)
 
-                self.cursor.execute(
-                    "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
-                    (video_id, category_id),
-                )
+            result = self.cursor.execute(
+                "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
+                (video_id, category_id),
+            )
 
             self.conn.commit()
-            if video_id:
+            if result is not None:
                 return video_id
 
         except sqlite3.Error as e:
             print(f"An error occurred while inserting video: {e}")
 
-        return video_id
-
-    def insert_category(self, categories: list, video_id: int) -> None:
-        """This method insert categories from a list into video_categories_table"""
-
-        if video_id:
-            for category_tuple in categories:
-                category = category_tuple[0]
-                category_id = self.get_or_add_category_id(category)
-                try:
-                    self.cursor.execute(
-                        "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
-                        (video_id, category_id),
-                    )
-                    self.conn.commit()
-                except sqlite3.Error as e:
-                    print(
-                        f"An error ocurred while inserting video_categories_table: {e}"
-                    )
-        else:
-            raise ValueError("Invalid video_id")
+        return None
 
     def insert_info(self, info: str) -> Optional[int]:
         """
@@ -359,7 +338,7 @@ class ManageDB:
         if self.cursor.lastrowid:
             return self.cursor.lastrowid
 
-    def get_category_id(self, category_name: str) -> Optional[int | None]:
+    def get_category_id(self, category_name: str) -> int:
         """
         Retrieve the ID of a category if it exists.
 
@@ -376,7 +355,7 @@ class ManageDB:
         category_id = self.cursor.fetchone()
 
         # -- Category already exists, get its category_id
-        return category_id[0] if category_id else None
+        return category_id[0]
 
     def get_video_title_by_category(self, category_name: str) -> list:
         """

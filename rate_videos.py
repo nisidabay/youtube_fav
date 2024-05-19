@@ -24,7 +24,7 @@ class RateVideo:
         # -- Create dialog
         self.ratelinks_dialog = tk.Toplevel(self.master)
         self.ratelinks_dialog.attributes("-topmost", True)
-        self.ratelinks_dialog.title("Rate link")
+        self.ratelinks_dialog.title("Rate Video")
         self.ratelinks_dialog.geometry(self.master.center_window(550, 225))
         self.ratelinks_dialog.resizable(False, False)
 
@@ -37,12 +37,10 @@ class RateVideo:
 
         top_frame = ttk.Frame(self.ratelinks_dialog)
         top_frame.pack(anchor=tk.CENTER, pady=15)
-
-        # -- Title. Get the channel referencing the link to rate
-        title_var = tk.StringVar(value=self.link_data[0]["channel"])
+        # -- Title
         title = ttk.Label(
             top_frame,
-            textvariable=title_var,
+            text="Rate Title",
             font=("Arial", 12),
         )
         title.pack(pady=5)
@@ -135,7 +133,6 @@ class RateVideo:
 
         # -- If the link already has a rating this is an update
         if self.master.db.get_rating_id_for_video(self.link_id):
-            #  WARNING:  update is not used
             if update := self.master.db.update_rating_for_video(
                 self.link_id, current_rating
             ):
