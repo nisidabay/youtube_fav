@@ -38,13 +38,13 @@ The program offers the following features:
 1. Clone the project repo into your 'bin' folder
 2. Create a symbolic link in the 'bin' folder:
 
-    `ln -s youtube_fav/tk-videos.py`
+    `ln -s youtube_fav/weblinks.py .`
 
 3. Make the script executable:
 
-    `chmod +x tk-videos.py`
+    `chmod +x weblinks.py`
 
-4. Run tk-videos.py
+4. Run weblinks.py
 
 ## Usage
 
