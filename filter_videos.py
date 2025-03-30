@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 # type: ignore
 import tkinter as tk
 import ttkbootstrap as ttk

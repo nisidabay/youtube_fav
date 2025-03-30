@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import contextlib
 import threading
 from tkinter import messagebox, ttk

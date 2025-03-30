@@ -1,4 +1,5 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
+
 # type: ignore
 # A GUI application to manage Youtube videos
 # Author: nisidabay
