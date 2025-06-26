@@ -98,7 +98,8 @@ class MakeGui(ttk.Window):
         )
         self.delete_button.pack(pady=10)
 
-        ToolTip(self.delete_button, text="Delete selected links", bootstyle="danger")
+        ToolTip(self.delete_button,
+                text="Delete selected links", bootstyle="danger")
 
         self.filter_button = ButtonCreator(
             crud_frame,
@@ -245,7 +246,8 @@ class MakeGui(ttk.Window):
             text="Change theme",
             bootstyle="danger",
         )
-        buttons_frame.add(child=utilities_frame, title="UTILITIES", bootstyle="info")
+        buttons_frame.add(child=utilities_frame,
+                          title="UTILITIES", bootstyle="info")
 
         backup_frame = ttk.Frame(buttons_frame, padding=10)
 
@@ -278,7 +280,8 @@ class MakeGui(ttk.Window):
             text="Restore database",
             bootstyle="danger",
         )
-        buttons_frame.add(child=backup_frame, title="BACKUP", bootstyle="warning")
+        buttons_frame.add(child=backup_frame, title="BACKUP",
+                          bootstyle="warning")
 
         quit_frame = ttk.Frame(buttons_frame, padding=10)
         ButtonCreator(
@@ -288,7 +291,8 @@ class MakeGui(ttk.Window):
             command=self.exit,
             bootstyle="secondary",
         ).pack(pady=10)
-        buttons_frame.add(child=quit_frame, title="QUIT", bootstyle="secondary")
+        buttons_frame.add(child=quit_frame, title="QUIT",
+                          bootstyle="secondary")
 
         # LabelCreator(
         #     quit_frame,
@@ -353,7 +357,8 @@ class MakeGui(ttk.Window):
         """Color the links that have additional information."""
 
         for item in self.treeview.get_children():
-            video_id: int = self.treeview.item(item)["values"][0]  # type:ignore
+            video_id: int = self.treeview.item(
+                item)["values"][0]  # type:ignore
             if self.db.get_info_id(video_id):
                 self.treeview.item(item, tags=("information",))
             else:

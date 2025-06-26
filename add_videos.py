@@ -16,7 +16,7 @@ class VideoInfo(tk.Toplevel):
 
         self.title("Add Video")
         self.attributes("-topmost", True)
-        self.geometry("550x350")
+        self.geometry("550x400")
         self.resizable(False, False)
         self.additional_information: str
         self._create_widgets()
@@ -26,7 +26,8 @@ class VideoInfo(tk.Toplevel):
 
     def _create_widgets(self) -> None:
         """Create the widgets for the VideoInfo dialog."""
-        label_info = ttk.Label(self, text="Additional information for the video")
+        label_info = ttk.Label(
+            self, text="Additional information for the video")
         label_info.pack(pady=5)
 
         scrolled_text_frame = ttk.Frame(self, padding=(5, 5))
@@ -35,7 +36,8 @@ class VideoInfo(tk.Toplevel):
         self.video_info_text = ttk.ScrolledText(scrolled_text_frame)
         self.video_info_text.pack()
 
-        add_button = ttk.Button(buttons_frame, text="Add", command=self._get_info)
+        add_button = ttk.Button(
+            buttons_frame, text="Add", command=self._get_info)
         add_button.pack(side=tk.LEFT, padx=5)
 
         ToolTip(
@@ -44,7 +46,8 @@ class VideoInfo(tk.Toplevel):
             bootstyle="danger",
         )
 
-        close_button = ttk.Button(buttons_frame, text="Close", command=self._cancel)
+        close_button = ttk.Button(
+            buttons_frame, text="Close", command=self._cancel)
         close_button.pack(side=tk.LEFT, padx=5)
 
         ToolTip(
@@ -63,9 +66,11 @@ class VideoInfo(tk.Toplevel):
         Returns:
             The text entered in the ScrolledText widget.
         """
-        additional_information = self.video_info_text.get("1.0", tk.END).strip()
+        additional_information = self.video_info_text.get(
+            "1.0", tk.END).strip()
         if len(additional_information) > 0:
-            self.additional_information = self.video_info_text.get("1.0", tk.END)
+            self.additional_information = self.video_info_text.get(
+                "1.0", tk.END)
 
         # -- Close the VideoInfo dialog
         self.destroy()
@@ -94,7 +99,7 @@ class AddVideos:
         self.addvideos_dialog = tk.Toplevel(self.master)
         self.addvideos_dialog.attributes("-topmost", True)
         self.addvideos_dialog.title("Add Video")
-        self.addvideos_dialog.geometry(self.master.center_window(550, 350))
+        self.addvideos_dialog.geometry(self.master.center_window(550, 400))
         self.addvideos_dialog.resizable(False, False)
 
         self._create_widgets()
@@ -148,7 +153,8 @@ class AddVideos:
         self.cb_video_channel.pack(pady=5)
 
         # --video_categories Label
-        video_categories_label = ttk.Label(self.addvideos_dialog, text="Category")
+        video_categories_label = ttk.Label(
+            self.addvideos_dialog, text="Category")
         video_categories_label.pack(pady=5)
 
         # --video_categories Combobox
@@ -190,7 +196,8 @@ class AddVideos:
             command=self._add_video,
         )
 
-        add_button.pack(padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True)
+        add_button.pack(padx=10, side=tk.LEFT, fill=tk.X,
+                        anchor=tk.CENTER, expand=True)
 
         ToolTip(
             add_button,
