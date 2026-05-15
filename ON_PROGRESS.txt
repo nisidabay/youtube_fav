@@ -1,5 +1,0 @@
-
-Working: Modified add_videos.py to accept several categories. Still in development.
-
-Missing: Edit the video with dropdown categories enable to change the
-categories. 
