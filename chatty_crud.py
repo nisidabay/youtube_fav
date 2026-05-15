@@ -34,7 +34,8 @@ class ManageDB:
         self.cursor.execute(self.create_video_rating_table())
         self.cursor.execute(self.create_video_info_table())
         self.cursor.execute(self.create_categories_table())
-        # self.cursor.execute(self.create_subcategories_table())
+        self.cursor.execute(self.create_subcategories_table())
+        self.cursor.execute(self.create_video_subcategories_table())
 
         self.conn.commit()
 
@@ -379,6 +380,26 @@ class ManageDB:
         )
         return self.cursor.fetchall()
 
+    def get_video_title_by_subcategory(self, subcategory_name: str) -> list:
+        """
+        Retrieve video titles by subcategory.
+
+        Args:
+            subcategory_name (str): The name of the subcategory.
+
+        Returns:
+            list: List of tuples with video titles matching the subcategory.
+        """
+        self.cursor.execute(
+            """SELECT vt.video_title
+            FROM videos_table vt
+            JOIN video_subcategories_table vst ON vt.video_id = vst.video_id
+            JOIN subcategories_table st ON vst.subcategory_id = st.subcategory_id
+            WHERE st.subcategory_name = ?""",
+            (subcategory_name,),
+        )
+        return self.cursor.fetchall()
+
     def insert_subcategory(self, category_id: int, subcategory_name: str) -> int | None:
         """
         Create a new subcategory and insert it into the subcategories_table.
@@ -401,46 +422,29 @@ class ManageDB:
             print(f"An error occurred while creating a subcategory: {e}")
         return None
 
-    def get_categories_with_subcategories(self) -> list:
+    def get_subcategories_for_category(self, category_name: str) -> list:
         """
-        Retrieve categories along with their corresponding subcategories.
+        Retrieve subcategory names for a given category.
+
+        Args:
+            category_name (str): The name of the parent category.
 
         Returns:
-            list: A list of dictionaries, where each dictionary represents a category
-                  and contains 'category_id', 'category_name', and
-                  'subcategories_name'.
-                  The 'subcategories_name' key holds a list of subcategory names.
+            list: A sorted list of subcategory names belonging to the category.
         """
         try:
             self.cursor.execute(
-                """
-                SELECT ct.category_id, ct.category_name, st.subcategory_name
-                FROM categories_table ct
-                LEFT JOIN subcategories_table st ON ct.category_id = st.category_id
-                ORDER BY ct.category_id, st.subcategory_id
-                """
+                """SELECT st.subcategory_name
+                FROM subcategories_table st
+                INNER JOIN categories_table ct ON st.category_id = ct.category_id
+                WHERE ct.category_name = ?
+                ORDER BY st.subcategory_name""",
+                (category_name,),
             )
-
-            categories: list[dict] = []
-
-            for row in self.cursor.fetchall():
-                category_id, category_name, subcategory_name = row
-
-                current_category_data: dict[str, str] = {
-                    "category_id": category_id,
-                    "category_name": category_name,
-                    "subcategories_name": subcategory_name,
-                }
-
-                categories.append(current_category_data)
-
-            return categories
-
+            return [row[0] for row in self.cursor.fetchall()]
         except sqlite3.Error as e:
-            print(
-                f"An error occurred while retrieving categories with subcategories: {e}"
-            )
-        return []
+            print(f"An error occurred while fetching subcategories: {e}")
+            return []
 
     def update_video(
         self, video_id: int, title: str, link: str, channel: str, category: str
@@ -643,6 +647,48 @@ class ManageDB:
             self.conn.rollback()
             return False
 
+    def delete_subcategory(self, subcategory_id: int) -> bool:
+        """
+        Delete a subcategory from the subcategories_table.
+
+        Args:
+            subcategory_id (int): The ID of the subcategory to delete.
+
+        Returns:
+            bool: True if the subcategory was deleted, False otherwise.
+        """
+        try:
+            self.cursor.execute(
+                "DELETE FROM video_subcategories_table WHERE subcategory_id=?",
+                (subcategory_id,),
+            )
+            self.cursor.execute(
+                "DELETE FROM subcategories_table WHERE subcategory_id=?",
+                (subcategory_id,),
+            )
+            self.conn.commit()
+            return True
+        except sqlite3.Error as e:
+            print(f"An error occurred while deleting subcategory: {e}")
+            self.conn.rollback()
+            return False
+
+    def get_all_subcategories(self) -> list:
+        """
+        Retrieve all distinct subcategory names from the subcategories_table.
+
+        Returns:
+            list: A sorted list of unique subcategory names.
+        """
+        try:
+            self.cursor.execute(
+                "SELECT DISTINCT subcategory_name FROM subcategories_table ORDER BY subcategory_name"
+            )
+            return [row[0] for row in self.cursor.fetchall()]
+        except sqlite3.Error as e:
+            print(f"An error occurred while fetching subcategories: {e}")
+            return []
+
     def get_videos(self, video_id=None) -> list:
         """
         Retrieve video records from the 'videos_table' optionally filtered by a specific video_id.
@@ -669,7 +715,7 @@ class ManageDB:
 
         videos = []
         for row in self.cursor.fetchall():
-            video_id, title, link, channel = row
+            video_id, title, link, channel, _, _ = row
             categories = self.get_video_categories(video_id)
             rating_id = self.get_rating_id_for_video(video_id)
             rating = self.get_rating_value_for_video(rating_id)
@@ -767,6 +813,33 @@ class ManageDB:
 
             return self._filtered_videos_list(videos_by_channel)
 
+        return []
+
+    def filter_videos_by_subcategory(self, subcategory_name: str) -> list:
+        """
+        Retrieve videos associated with a specific subcategory name.
+
+        Args:
+            subcategory_name (str): The name of the subcategory to filter videos by.
+
+        Returns:
+            list[dict]: A list of dictionaries representing videos in the subcategory.
+        """
+        try:
+            videos_by_subcategory = self.cursor.execute(
+                """SELECT vt.video_id, vt.video_title, vt.video_link, vt.video_channel
+                FROM videos_table vt
+                INNER JOIN video_subcategories_table vst ON vt.video_id = vst.video_id
+                INNER JOIN subcategories_table st ON vst.subcategory_id = st.subcategory_id
+                WHERE st.subcategory_name=?""",
+                (subcategory_name,),
+            ).fetchall()
+
+            return self._filtered_videos_list(videos_by_subcategory)
+        except sqlite3.Error as e:
+            print(f"An error occurred while filtering by subcategory: {e}")
+            return []
+
     def filter_videos_by_rating(self, video_rating: str) -> list:
         """
         Retrieve videos associated with a specific rating.
@@ -784,9 +857,12 @@ class ManageDB:
         """
 
         try:
+            # Convert star string to integer (e.g. "***" -> 3)
+            rating_int = len(video_rating) if video_rating else 0
+
             rating_id = self.cursor.execute(
                 """SELECT rating_id FROM rating_table WHERE rating_value = ?""",
-                (video_rating,),
+                (rating_int,),
             ).fetchall()
 
             videos_by_rating = []
@@ -806,6 +882,8 @@ class ManageDB:
 
         except sqlite3.Error as e:
             print(f"An error occurred while getting video rating: {e}")
+
+        return []
 
     def _filtered_videos_list(self, filtered_videos: list) -> list:
         """
@@ -844,6 +922,8 @@ class ManageDB:
                     )
                 return videos
 
+        return []
+
     # RATINGS FOR THE VIDEO
     def insert_rating_for_video(self, video_id: int, rating_value: str) -> int | None:
         """
@@ -857,10 +937,13 @@ class ManageDB:
             int: The ID of the inserted rating or None if an error occurs.
         """
         try:
+            # Convert star string to integer (e.g. "***" -> 3)
+            rating_int = len(rating_value) if rating_value else 0
+
             # Insert the rating into the rating_table
             self.cursor.execute(
                 "INSERT INTO rating_table (rating_value) VALUES (?)",
-                (rating_value,),
+                (rating_int,),
             )
             rating_id = self.cursor.lastrowid
 
@@ -903,15 +986,15 @@ class ManageDB:
 
         return None
 
-    def get_rating_value_for_video(self, rating_id: int) -> int | str:
+    def get_rating_value_for_video(self, rating_id: int) -> str:
         """
-        Get the rating_id for a specific video based on the rating_id.
+        Get the rating value for a specific video based on the rating_id.
 
         Args:
             rating_id (int): The rating_id of the rating_value.
 
         Returns:
-            str: The rating_value if found, None otherwise.
+            str: The rating value as star string (e.g. "***") if found, empty string otherwise.
         """
         try:
             self.cursor.execute(
@@ -920,8 +1003,9 @@ class ManageDB:
             )
             result = self.cursor.fetchone()
 
-            if result is not None:
-                return result[0]
+            if result is not None and result[0]:
+                # Convert integer back to star string (e.g. 3 -> "***")
+                return "*" * result[0]
 
         except sqlite3.Error as e:
             print(f"An error occurred while retrieving rating_value: {e}")
@@ -985,15 +1069,17 @@ class ManageDB:
             rating_id = self.get_rating_id_for_video(video_id)
 
             if rating_id is not None:
+                # Convert star string to integer (e.g. "***" -> 3)
+                rating_int = len(rating_value) if rating_value else 0
                 if rating_value:
                     self.cursor.execute(
                         "UPDATE rating_table SET rating_value=? WHERE rating_id=?",
-                        (rating_value, rating_id),
+                        (rating_int, rating_id),
                     )
                 else:
                     self.cursor.execute(
                         "UPDATE rating_table SET rating_value=? WHERE rating_id=?",
-                        ("-", rating_id),
+                        (0, rating_id),
                     )
                 self.conn.commit()
 
@@ -1021,7 +1107,9 @@ class ManageDB:
                 video_id INTEGER PRIMARY KEY AUTOINCREMENT,
                 video_title TEXT NOT NULL,
                 video_link TEXT NOT NULL,
-                video_channel TEXT NOT NULL
+                video_channel TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
 
@@ -1072,7 +1160,7 @@ class ManageDB:
         return """
             CREATE TABLE IF NOT EXISTS rating_table (
                 rating_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                rating_value TEXT
+                rating_value INTEGER
             )
             """
 
@@ -1167,6 +1255,24 @@ class ManageDB:
                 subcategory_name TEXT NOT NULL,
                 category_id INTEGER,
                 FOREIGN KEY (category_id) REFERENCES categories_table (category_id)
+            )
+            """
+
+    def create_video_subcategories_table(self) -> str:
+        """
+        This method will create a table named 'video_subcategories_table'.
+
+        Returns:
+            str: A SQL command string that creates 'video_subcategories_table'
+            if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS video_subcategories_table (
+                video_id INTEGER NOT NULL,
+                subcategory_id INTEGER NOT NULL,
+                PRIMARY KEY (video_id, subcategory_id),
+                FOREIGN KEY (video_id) REFERENCES videos_table (video_id),
+                FOREIGN KEY (subcategory_id) REFERENCES subcategories_table (subcategory_id)
             )
             """
 

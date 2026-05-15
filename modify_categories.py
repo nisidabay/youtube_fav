@@ -58,6 +58,43 @@ class AddCategoryDialog(tk.Toplevel):
         self.destroy()
 
 
+class AddSubcategoryDialog(tk.Toplevel):
+    """Create a Dialog to insert new subcategories"""
+
+    def __init__(self, parent, category_name: str) -> None:
+        super().__init__(parent)
+        self.title(f"Add Subcategory to {category_name}")
+        self.geometry("300x150")
+        self.resizable(False, False)
+        self.result: Optional[str] = None
+
+        self.create_widgets()
+
+    def create_widgets(self):
+        label = tk.Label(self, text="Enter the new subcategory name")
+        label.pack(pady=10)
+
+        self.entry = tk.Entry(self)
+        self.entry.pack(pady=5)
+        self.entry.focus()
+
+        button_frame = tk.Frame(self)
+        button_frame.pack(pady=10)
+
+        ok_button = ttk.Button(button_frame, text="Add", command=self.add)
+        ok_button.pack(side=tk.LEFT, padx=5, ipadx=5)
+
+        cancel_button = ttk.Button(button_frame, text="Close", command=self.cancel)
+        cancel_button.pack(side=tk.LEFT, padx=5)
+
+    def add(self) -> None:
+        self.result = self.entry.get()
+        self.destroy()
+
+    def cancel(self) -> None:
+        self.destroy()
+
+
 class ModifyCategories:
     def __init__(self, master) -> None:
         """
@@ -99,16 +136,28 @@ class ModifyCategories:
         )
         self.treeview.pack(expand=True, fill=tk.BOTH)
 
-        add_button = ttk.Button(
+        add_category_button = ttk.Button(
             self.dialog, text="Add category", command=self.open_add_category_dialog
         )
-        add_button.pack(
+        add_category_button.pack(
             pady=10, padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
-        delete_button = ttk.Button(
+        delete_category_button = ttk.Button(
             self.dialog, text="Delete category", command=self.delete_category
         )
-        delete_button.pack(
+        delete_category_button.pack(
+            padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
+        )
+        add_subcategory_button = ttk.Button(
+            self.dialog, text="Add subcategory", command=self.open_add_subcategory_dialog
+        )
+        add_subcategory_button.pack(
+            padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
+        )
+        delete_subcategory_button = ttk.Button(
+            self.dialog, text="Delete subcategory", command=self.delete_subcategory
+        )
+        delete_subcategory_button.pack(
             padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True
         )
         close_button = ttk.Button(
@@ -139,12 +188,37 @@ class ModifyCategories:
             )
 
     def loop_categories(self):
-        """Display the categories and the video title associated"""
+        """Display the categories, subcategories, and video titles associated"""
 
         categories = self.master.db._show_categories()
         for category in categories:
             item = self.treeview.insert("", "end", text=category[0])
+
+            # Show subcategories under this category
+            subcategories = self.master.db.get_subcategories_for_category(category[0])
+            if subcategories:
+                for subcategory in subcategories:
+                    sub_item = self.treeview.insert(
+                        item, "end", text=f"  [{subcategory}]", values=("", "")
+                    )
+                    self._link_subcategory_videos(subcategory, sub_item)
+
+            # Show videos directly under the category (without subcategory)
             self._link_category_videos(category[0], item)
+
+    def _link_subcategory_videos(self, subcategory: str, parent="") -> None:
+        """Display video titles under a subcategory."""
+
+        titles = self.master.db.get_video_title_by_subcategory(subcategory)
+        for title in titles:
+            self.treeview.insert(
+                parent,
+                "end",
+                values=(
+                    "",
+                    f"{title[0]}",
+                ),
+            )
 
     def delete_category(self) -> None:
         """Delete the selected categories from the database"""
@@ -215,3 +289,87 @@ class ModifyCategories:
                 )
             # -- Update the treeview
             self._update_treeview()
+
+    def open_add_subcategory_dialog(self) -> None:
+        """Open dialog to add a subcategory to the selected category."""
+
+        selected = self.treeview.selection()
+        if not selected:
+            messagebox.showwarning(
+                title="No category selected",
+                message="Please select a category first.",
+            )
+            return
+
+        # Get the top-level category (parent item)
+        category_item = selected[0]
+        category_text = self.treeview.item(category_item)["text"]
+        # If a child item is selected, find its parent category
+        parent = self.treeview.parent(category_item)
+        if parent:
+            category_text = self.treeview.item(parent)["text"]
+
+        if not category_text:
+            messagebox.showinfo(
+                title="Invalid selection", message="Please select a category"
+            )
+            return
+
+        dialog = AddSubcategoryDialog(self.dialog, category_text)
+        self.dialog.wait_window(dialog)
+
+        if subcategory_name := dialog.result:
+            category_id = self.master.db.get_category_id(category_text)
+            if category_id is not None:
+                self.master.db.insert_subcategory(category_id, subcategory_name)
+                messagebox.showinfo(
+                    title="New subcategory",
+                    message=f"Subcategory '{subcategory_name}' added to '{category_text}'",
+                )
+                self._update_treeview()
+
+    def delete_subcategory(self) -> None:
+        """Delete the selected subcategory from the database."""
+
+        selected = self.treeview.selection()
+        if not selected:
+            messagebox.showwarning(
+                title="No subcategory selected",
+                message="Please select a subcategory to delete.",
+            )
+            return
+
+        subcategory_item = selected[0]
+        subcategory_text = self.treeview.item(subcategory_item)["text"]
+
+        # Check if it's a subcategory (starts with "  [")
+        if not subcategory_text.startswith("  [") or not subcategory_text.endswith("]"):
+            messagebox.showinfo(
+                title="Invalid selection",
+                message="Please select a subcategory (indented with brackets).",
+            )
+            return
+
+        # Extract subcategory name from "  [name]"
+        subcategory_name = subcategory_text.strip(" []")
+
+        if not messagebox.askyesno(
+            title="Delete subcategory?",
+            message=f"Do you want to delete subcategory '{subcategory_name}'?",
+        ):
+            return
+
+        # Find the subcategory ID
+        self.master.db.cursor.execute(
+            "SELECT subcategory_id FROM subcategories_table WHERE subcategory_name=?",
+            (subcategory_name,),
+        )
+        result = self.master.db.cursor.fetchone()
+        if result:
+            subcategory_id = result[0]
+            if self.master.db.delete_subcategory(subcategory_id):
+                messagebox.showinfo(
+                    title="Deleted subcategory",
+                    message=f"Subcategory '{subcategory_name}' deleted",
+                )
+                self._update_treeview()

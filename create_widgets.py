@@ -25,11 +25,6 @@ class CheckButtonCreator(ttk.Checkbutton):
         super().__init__(*args, **kwargs)
 
 
-class SeparatorCreator(ttk.Separator):
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-
-
 class ScrollbarCreator(ttk.Scrollbar):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)

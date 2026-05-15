@@ -3,7 +3,6 @@ from pathlib import Path
 
 import ttkbootstrap as ttk  # type:ignore
 
-# from ttkbootstrap.constants import *
 from ttkbootstrap.style import Bootstyle
 
 

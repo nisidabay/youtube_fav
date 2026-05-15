@@ -244,7 +244,7 @@ class LinkOperations:
         # The database contains records
         if self.master.query_videos:
             self.master.after(
-                0, UrlValidator.check_video_availability(self.master.treeview)
+                0, lambda: UrlValidator.check_video_availability(self.master.treeview)
             )
             self.master.treeview.update_idletasks()
         else:

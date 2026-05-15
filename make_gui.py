@@ -294,14 +294,6 @@ class MakeGui(ttk.Window):
         buttons_frame.add(child=quit_frame, title="QUIT",
                           bootstyle="secondary")
 
-        # LabelCreator(
-        #     quit_frame,
-        #     text="Version: 1.3.2",
-        #     width=12,
-        #     anchor=tk.CENTER,
-        #     bootstyle="inverse-danger",
-        # ).pack(pady=10)
-
         # Update the data to display
         self.update_data()
 
@@ -325,6 +317,8 @@ class MakeGui(ttk.Window):
             self.query_videos = self.db.filter_videos_by_channel(query_arg)
         elif query == "rating":
             self.query_videos = self.db.filter_videos_by_rating(query_arg)
+        elif query == "subcategory":
+            self.query_videos = self.db.filter_videos_by_subcategory(query_arg)
 
         self._update_treeview()
 

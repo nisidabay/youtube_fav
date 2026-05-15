@@ -72,7 +72,6 @@ class RateVideo:
 
         # -- Variable to store rating value
         self.rating_var = tk.StringVar()
-        rating_checkbuttons = []
         # -- Create five checkbuttons
         for i in range(5):
             checkbutton = ttk.Checkbutton(
@@ -83,7 +82,6 @@ class RateVideo:
                 offvalue="",
             )
             checkbutton.pack(anchor=tk.W, side=tk.LEFT, pady=2, padx=5)
-            rating_checkbuttons.append(checkbutton)
 
         bottom_frame = ttk.Frame(self.ratelinks_dialog)
         bottom_frame.pack(fill=tk.X, anchor=tk.CENTER, pady=15)
@@ -136,22 +134,19 @@ class RateVideo:
 
         # -- If the link already has a rating this is an update
         if self.master.db.get_rating_id_for_video(self.link_id):
-            if update := self.master.db.update_rating_for_video(
+            self.master.db.update_rating_for_video(
                 self.link_id, current_rating
-            ):
-                messagebox.showinfo(
-                    title="Updated rating",
-                    message=f"Updated rating for title\n\n{self.link_title_var.get()}",
-                )
-        # -- This is an update
-        elif self.master.db.insert_rating_for_video(self.link_id, current_rating):
+            )
+            messagebox.showinfo(
+                title="Updated rating",
+                message=f"Updated rating for title\n\n{self.link_title_var.get()}",
+            )
+        else:
+            self.master.db.insert_rating_for_video(self.link_id, current_rating)
             messagebox.showinfo(
                 title="Inserted rating",
                 message=f"Inserted rating for title\n\n{self.link_title_var.get()}",
             )
-
-        else:
-            self.master.db.insert_rating_for_video(self.link_id, current_rating)
         # -- Refresh and display the new video in the Treeview
         self.master.update_data(query="all")
 
