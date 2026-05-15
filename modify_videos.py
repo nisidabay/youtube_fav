@@ -164,24 +164,36 @@ class ModifyVideos:
         ClipboardSupport(self.cb_video_channels)
 
         # --video_categories Label
-        video_categories_label = ttk.Label(self.modifyvideos_dialog, text="Category")
+        video_categories_label = ttk.Label(self.modifyvideos_dialog, text="Categories (select multiple)")
         video_categories_label.pack(pady=5)
 
-        # --video_categories Combobox
-        # --get the video category as a string
-        self.category_var = tk.StringVar(value=str(self.video_data[0]["categories"][0]))
-
+        # --video_categories Listbox with scrollbar for multiple selection
+        categories_frame = ttk.Frame(self.modifyvideos_dialog)
+        categories_frame.pack(pady=5)
+        
         # --store all the categories available
         categories = self.master.db._show_categories()
-        self.cb_video_categories = ttk.Combobox(
-            self.modifyvideos_dialog,
-            textvariable=self.category_var,
-            values=categories,
+        self.categories_listbox = tk.Listbox(
+            categories_frame, 
+            selectmode=tk.MULTIPLE, 
+            height=6,
+            width=50
         )
-        self.cb_video_categories.pack(pady=5)
-
-        # -- Enable clipboard support on the widget
-        ClipboardSupport(self.cb_video_categories)
+        
+        scrollbar = ttk.Scrollbar(categories_frame, orient=tk.VERTICAL, command=self.categories_listbox.yview)
+        self.categories_listbox.configure(yscrollcommand=scrollbar.set)
+        
+        # -- Get current video categories
+        current_categories = self.video_data[0]["categories"]
+        
+        for idx, category in enumerate(categories):
+            self.categories_listbox.insert(tk.END, category.strip())
+            # Pre-select categories that belong to this video
+            if category.strip() in current_categories:
+                self.categories_listbox.selection_set(idx)
+        
+        self.categories_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
         # --add_info Checkbutton
         self.info_var = tk.BooleanVar()
@@ -257,9 +269,19 @@ class ModifyVideos:
         title: str = self.video_title.get()
         link: str = self.video_link.get()
         channel: str = self.video_channel_var.get()
-        category: str = self.category_var.get()
+        
+        # Get selected categories from listbox
+        selected_indices = self.categories_listbox.curselection()
+        if not selected_indices:
+            messagebox.showerror(
+                title="No category selected", 
+                message="Please select at least one category"
+            )
+            return
+        
+        categories = [self.categories_listbox.get(i) for i in selected_indices]
 
-        self.master.db.update_video(self.video_id, title, link, channel, category)
+        self.master.db.update_video(self.video_id, title, link, channel, categories)
 
         # Update, Insert, Delete information
         if self._check_video_info():
@@ -301,11 +323,19 @@ class ModifyVideos:
         Returns:
             bool: True if all fields are valid, False otherwise.
         """
+        # Check categories first
+        selected_indices = self.categories_listbox.curselection()
+        if not selected_indices:
+            messagebox.showerror(
+                title="No category selected", 
+                message="Please select at least one category"
+            )
+            return False
+        
         fields_to_validate = [
             self.video_title.get(),
             self.video_link.get(),
             self.video_channel_var.get(),
-            self.category_var.get(),
         ]
 
         for field in fields_to_validate:

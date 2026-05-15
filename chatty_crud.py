@@ -34,7 +34,8 @@ class ManageDB:
         self.cursor.execute(self.create_video_rating_table())
         self.cursor.execute(self.create_video_info_table())
         self.cursor.execute(self.create_categories_table())
-        # self.cursor.execute(self.create_subcategories_table())
+        self.cursor.execute(self.create_subcategories_table())
+        self.cursor.execute(self.create_video_subcategories_table())
 
         self.conn.commit()
 
@@ -105,7 +106,7 @@ class ManageDB:
             return []
 
     def insert_video(
-        self, title: str, link: str, channel: str, category: str
+        self, title: str, link: str, channel: str, categories: list[str], subcategories: list[str] = None
     ) -> int | None:
         """
         Insert a new video record into the 'videos_table' and 'video_categories_table'.
@@ -114,7 +115,8 @@ class ManageDB:
             title (str): The title of the video.
             link (str): The URL link to the video.
             channel (str): The channel that the video belongs to.
-            category (str): The category the video belongs to.
+            categories (list[str]): A list of categories the video belongs to.
+            subcategories (list[str]): Optional list of subcategories the video belongs to.
 
         Returns:
             int: video_id or None if an error occurs.
@@ -129,16 +131,24 @@ class ManageDB:
             # --Get the video_id
             video_id: int | None = self.cursor.lastrowid
 
-            category_id = self.get_or_add_category_id(category)
+            for category in categories:
+                category_id = self.get_or_add_category_id(category)
+                self.cursor.execute(
+                    "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
+                    (video_id, category_id),
+                )
 
-            result = self.cursor.execute(
-                "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
-                (video_id, category_id),
-            )
+            # Handle subcategories if provided
+            if subcategories:
+                for subcategory in subcategories:
+                    subcategory_id = self.get_or_add_subcategory_id(subcategory)
+                    self.cursor.execute(
+                        "INSERT INTO video_subcategories_table (video_id, subcategory_id) VALUES (?, ?)",
+                        (video_id, subcategory_id),
+                    )
 
             self.conn.commit()
-            if result is not None:
-                return video_id
+            return video_id
 
         except sqlite3.Error as e:
             print(f"An error occurred while inserting video: {e}")
@@ -443,7 +453,7 @@ class ManageDB:
         return []
 
     def update_video(
-        self, video_id: int, title: str, link: str, channel: str, category: str
+        self, video_id: int, title: str, link: str, channel: str, categories: list[str]
     ) -> None:
         """
         Update a video's details in the 'videos_table' and it's categories
@@ -451,7 +461,7 @@ class ManageDB:
 
         This function updates the title, link, and channel of a video in the
         'videos_table' if the new values are provided.
-        If a new category is provided, it also updates the associated category
+        If new categories are provided, it also updates the associated categories
         of the video in the 'video_categories_table'.
 
         Args:
@@ -459,7 +469,7 @@ class ManageDB:
             title (str): The new title for the video.
             link (str): The new link for the video.
             channel (str): The new channel for the video.
-            categories (str): The new category for the video.
+            categories (list[str]): A list of new categories for the video.
 
         Returns:
             None
@@ -482,69 +492,61 @@ class ManageDB:
             )
         self.conn.commit()
 
-        if category:
-            self._update_category(video_id, category)
+        if categories:
+            self._update_categories(video_id, categories)
 
-    def _update_category(self, video_id: int, category: str) -> None:
+    def _update_categories(self, video_id: int, categories: list[str]) -> None:
         """
-        Update or insert the category in the 'video_categories_table' and
+        Update or insert categories in the 'video_categories_table' and
         'categories_table'.
 
-        This method updates the category associated with a specific video in the
+        This method updates the categories associated with a specific video in the
         'video_categories_table'.
-        If the category does not exist in 'categories_table' it inserts it.
-        If the category is new and is not associated with the video yet by inserting
-        it into 'video_categories_table'.
-        If the category does not exist in 'categories_table' it also inserts it there.
+        It removes existing associations and adds new ones for all provided categories.
+        If any category does not exist in 'categories_table', it inserts it.
 
         Args:
             video_id (int): The ID of the video for which to update the categories.
-            categories (str): A category for the video.
+            categories (list[str]): A list of categories for the video.
 
         Returns:
             None
         """
         try:
-            self._update_video_categories_table(video_id, category)
+            self._update_video_categories_table(video_id, categories)
         except sqlite3.Error as e:
             print(f"An error occurred while updating categories: {e}")
 
-    def _update_video_categories_table(self, video_id=int, category=str) -> None:
+    def _update_video_categories_table(self, video_id: int, categories: list[str]) -> None:
         """
-        Update the category in the 'video_categories_table' when the user modify
-        the category.
+        Update the categories in the 'video_categories_table' when the user modifies
+        the categories.
+
+        This method deletes all existing category associations for the video and
+        inserts new associations for each category in the provided list.
 
         Args:
             video_id (int): The ID of the video for which to update the categories.
-            categories (str): A category for the video.
+            categories (list[str]): A list of categories for the video.
 
         Returns:
             None
         """
-        # -- Get the current category_id associated with the video
+        # -- Delete all existing category associations for this video
         self.cursor.execute(
-            "SELECT category_id FROM video_categories_table WHERE video_id=?",
+            "DELETE FROM video_categories_table WHERE video_id=?",
             (video_id,),
         )
-        vct_current_category_id = self.cursor.fetchone()[0]
-
-        if ct_current_category_id := self.get_or_add_category_id(category):
-            if vct_current_category_id is None:
-                # --For some reason the vct_current_category_id is NULL
-                # --Maybe it was insert manually
-                self.cursor.execute(
-                    "UPDATE video_categories_table SET category_id=? WHERE video_id=?",
-                    (ct_current_category_id, video_id),
-                )
-                self.conn.commit()
-
-            elif vct_current_category_id != ct_current_category_id:
-                # --The user has modify the category of the video
-                self.cursor.execute(
-                    "UPDATE video_categories_table SET category_id=? WHERE video_id=? AND category_id=?",
-                    (ct_current_category_id, video_id, vct_current_category_id),
-                )
-                self.conn.commit()
+        
+        # -- Insert new category associations
+        for category in categories:
+            category_id = self.get_or_add_category_id(category)
+            self.cursor.execute(
+                "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
+                (video_id, category_id),
+            )
+        
+        self.conn.commit()
 
     def delete_video(self, video_id: int) -> None:
         """
@@ -1167,6 +1169,24 @@ class ManageDB:
                 subcategory_name TEXT NOT NULL,
                 category_id INTEGER,
                 FOREIGN KEY (category_id) REFERENCES categories_table (category_id)
+            )
+            """
+
+    def create_video_subcategories_table(self) -> str:
+        """
+        This method will create a junction table named 'video_subcategories_table' 
+        to link videos with their subcategories.
+
+        Returns:
+            str: A SQL command string that creates 'video_subcategories_table' if it does not already exist.
+        """
+        return """
+            CREATE TABLE IF NOT EXISTS video_subcategories_table (
+                video_id INTEGER NOT NULL,
+                subcategory_id INTEGER NOT NULL,
+                PRIMARY KEY (video_id, subcategory_id),
+                FOREIGN KEY (video_id) REFERENCES videos_table(video_id) ON DELETE CASCADE,
+                FOREIGN KEY (subcategory_id) REFERENCES subcategories_table(subcategory_id) ON DELETE CASCADE
             )
             """
 

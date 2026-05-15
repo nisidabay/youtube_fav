@@ -94,12 +94,13 @@ class AddVideos:
         """
         self.master = master
         self.info_dialog: Any = None
+        self.selected_categories: list[str] = []
 
         # -- Create dialog
         self.addvideos_dialog = tk.Toplevel(self.master)
         self.addvideos_dialog.attributes("-topmost", True)
         self.addvideos_dialog.title("Add Video")
-        self.addvideos_dialog.geometry(self.master.center_window(550, 400))
+        self.addvideos_dialog.geometry(self.master.center_window(550, 450))
         self.addvideos_dialog.resizable(False, False)
 
         self._create_widgets()
@@ -154,22 +155,29 @@ class AddVideos:
 
         # --video_categories Label
         video_categories_label = ttk.Label(
-            self.addvideos_dialog, text="Category")
+            self.addvideos_dialog, text="Categories (select multiple)")
         video_categories_label.pack(pady=5)
 
-        # --video_categories Combobox
+        # --video_categories Listbox with scrollbar for multiple selection
+        categories_frame = ttk.Frame(self.addvideos_dialog)
+        categories_frame.pack(pady=5)
+        
         categories = self.master.db._show_categories()
-        self.category_var = tk.StringVar(value=categories[0])
-
-        self.cb_video_categories = ttk.Combobox(
-            self.addvideos_dialog, textvariable=self.category_var, values=categories
+        self.categories_listbox = tk.Listbox(
+            categories_frame, 
+            selectmode=tk.MULTIPLE, 
+            height=6,
+            width=50
         )
-        # Set default value
-        self.cb_video_categories.current(0)
-        self.cb_video_categories.pack(pady=5)
-
-        # -- Enable clipboard support on the widget
-        ClipboardSupport(self.cb_video_categories)
+        
+        scrollbar = ttk.Scrollbar(categories_frame, orient=tk.VERTICAL, command=self.categories_listbox.yview)
+        self.categories_listbox.configure(yscrollcommand=scrollbar.set)
+        
+        for category in categories:
+            self.categories_listbox.insert(tk.END, category.strip())
+        
+        self.categories_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
         # --add_info Checkbutton
         self.info_var = tk.IntVar()
@@ -238,12 +246,24 @@ class AddVideos:
         in the database, refreshes the video information in the Treeview,
         and closes the dialog.
         """
+        # -- Get selected categories from listbox
+        selected_indices = self.categories_listbox.curselection()
+        if not selected_indices:
+            messagebox.showerror(
+                title="No category selected", 
+                message="Please select at least one category"
+            )
+            return
+        
+        self.selected_categories = [
+            self.categories_listbox.get(i) for i in selected_indices
+        ]
+        
         _fields_to_validate = [
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
-            self.category_var.get(),
-        ]
+        ] + self.selected_categories
 
         for validate in _fields_to_validate:
             if validate == "" or not isinstance(validate, str):
@@ -252,12 +272,12 @@ class AddVideos:
                 )
                 return
 
-        # -- Insert video in the database
+        # -- Insert video in the database with multiple categories
         self.video_id = self.master.db.insert_video(
             self.video_title_var.get(),
             self.video_link_var.get(),
             self.video_channel_var.get(),
-            self.category_var.get(),
+            self.selected_categories,
         )
         # -- The video contains additional information
         if self._check_video_info():
