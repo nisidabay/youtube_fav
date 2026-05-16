@@ -250,6 +250,12 @@ class ModifyCategories:
                 return
 
             category_id = self.master.db.get_category_id(category_text)
+            if category_id is None:
+                messagebox.showinfo(
+                    title="Already deleted",
+                    message=f"Category {category_text} no longer exists",
+                )
+                continue
             if self.master.db.delete_category(category_id):
                 messagebox.showinfo(
                     title="Deleted categories",

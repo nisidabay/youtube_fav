@@ -18,14 +18,22 @@ them to update details as needed.
 - **Delete Videos:** Remove videos from your collection, providing flexibility
 in managing your favorites.
 
-- **Filter Videos:** Filter videos based on categories, channels, and ratings,
-making it easy to search and organize your collection.
+- **Filter Videos:** Filter videos based on categories, channels, subcategories,
+and ratings, making it easy to search and organize your collection.
 
 - **Rate Videos:** Rate videos to express your preferences and help prioritize
 the most liked content.
 
-- **Visualize Categories:** View existing categories, aiding in understanding
-the distribution and organization of videos.
+- **Manage Categories:** Add, rename, or delete categories and subcategories to
+organize your video library hierarchically.
+
+- **Subcategories:** Refine your organization by assigning subcategories to
+videos. Subcategories belong to a parent category and can be managed via the
+**Categories** dialog. In the **Add/Modify** video dialogs, select the parent
+category first, then choose from the available subcategories (multi-select with
+click-to-toggle). You can also **create new subcategories inline** — type a
+name in the entry field below the listbox and click the **+** button to
+immediately create it under the current category and select it.
 
 - **Refresh View:** Refresh the view to ensure they have the most up-to-date
 information and layout.

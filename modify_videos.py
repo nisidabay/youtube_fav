@@ -103,7 +103,7 @@ class ModifyVideos:
         self.modifyvideos_dialog = tk.Toplevel(self.master)
         self.modifyvideos_dialog.attributes("-topmost", True)
         self.modifyvideos_dialog.title("Modify Video")
-        self.modifyvideos_dialog.geometry(self.master.center_window(550, 350))
+        self.modifyvideos_dialog.geometry(self.master.center_window(550, 500))
         self.modifyvideos_dialog.resizable(False, False)
 
         self._create_widgets()
@@ -183,6 +183,66 @@ class ModifyVideos:
         # -- Enable clipboard support on the widget
         ClipboardSupport(self.cb_video_categories)
 
+        # --subcategories Label
+        subcategory_label = ttk.Label(self.modifyvideos_dialog, text="Subcategories")
+        subcategory_label.pack(pady=(10, 0))
+
+        # --subcategories multi-select Listbox
+        subcategory_frame = ttk.Frame(self.modifyvideos_dialog)
+        self.subcategory_listbox = tk.Listbox(
+            subcategory_frame,
+            selectmode=tk.MULTIPLE,
+            height=4,
+            exportselection=False,
+        )
+        subcategory_scroll = ttk.Scrollbar(
+            subcategory_frame,
+            orient=tk.VERTICAL,
+            command=self.subcategory_listbox.yview,
+        )
+        self.subcategory_listbox.configure(yscrollcommand=subcategory_scroll.set)
+        self.subcategory_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        subcategory_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        subcategory_frame.pack(pady=(0, 5), padx=20, fill=tk.BOTH)
+
+        # -- Hint when no subcategories exist
+        self.subcategory_hint = ttk.Label(
+            self.modifyvideos_dialog,
+            text="No subcategories. Add them via Categories → Add subcategory",
+            font=("", 9, "italic"),
+            foreground="gray",
+        )
+        self.subcategory_hint.pack()
+
+        # -- Inline subcategory creation
+        inline_frame = ttk.Frame(self.modifyvideos_dialog)
+        self.new_subcategory_var = tk.StringVar()
+        self.new_subcategory_entry = ttk.Entry(
+            inline_frame, width=30, textvariable=self.new_subcategory_var
+        )
+        self.new_subcategory_entry.pack(side=tk.LEFT, padx=(20, 2))
+        add_subcat_btn = ttk.Button(
+            inline_frame,
+            text="+",
+            width=3,
+            command=self._add_inline_subcategory,
+            bootstyle="success-outline",
+        )
+        add_subcat_btn.pack(side=tk.LEFT)
+        inline_frame.pack(pady=(0, 5))
+
+        ToolTip(
+            add_subcat_btn,
+            text="Create a new subcategory under the current category",
+            bootstyle="info",
+        )
+
+        # -- Populate subcategories when category changes
+        self.category_var.trace_add("write", self._update_subcategory_listbox)
+        self._update_subcategory_listbox()
+        # -- Pre-select the video's current subcategories
+        self._preselect_video_subcategories()
+
         # --add_info Checkbutton
         self.info_var = tk.BooleanVar()
         add_info = ttk.Checkbutton(
@@ -242,6 +302,93 @@ class ModifyVideos:
 
         self.info_var.set(False)
 
+    def _update_subcategory_listbox(self, *args: object) -> None:
+        """Populate the subcategory listbox based on the selected category."""
+        self.subcategory_listbox.delete(0, tk.END)
+        category = self.category_var.get()
+        if category:
+            subcategories = self.master.db.get_subcategories_for_category(category)
+            for sub in subcategories:
+                self.subcategory_listbox.insert(tk.END, sub)
+
+        # -- Toggle hint visibility
+        if self.subcategory_listbox.size() == 0:
+            self.subcategory_hint.pack()
+        else:
+            self.subcategory_hint.pack_forget()
+
+    def _preselect_video_subcategories(self) -> None:
+        """Pre-select the subcategories currently assigned to this video."""
+        video_subs = self.master.db.get_subcategories_for_video(self.video_id)
+        for i in range(self.subcategory_listbox.size()):
+            if self.subcategory_listbox.get(i) in video_subs:
+                self.subcategory_listbox.selection_set(i)
+
+    def _add_inline_subcategory(self) -> None:
+        """Create a new subcategory inline and select it in the listbox."""
+        name = self.new_subcategory_var.get().strip()
+        if not name:
+            messagebox.showwarning(
+                title="Empty name",
+                message="Please enter a subcategory name.",
+            )
+            return
+
+        category = self.category_var.get()
+        if not category:
+            messagebox.showwarning(
+                title="No category",
+                message="Please select a category first.",
+            )
+            return
+
+        category_id = self.master.db.get_category_id(category)
+        if category_id is None:
+            messagebox.showerror(
+                title="Error",
+                message=f"Category '{category}' not found.",
+            )
+            return
+
+        # -- Check for duplicates
+        existing = self.master.db.get_subcategories_for_category(category)
+        if name in existing:
+            messagebox.showinfo(
+                title="Already exists",
+                message=f"Subcategory '{name}' already exists under '{category}'.",
+            )
+            self.new_subcategory_var.set("")
+            # -- Select it in the listbox
+            for i in range(self.subcategory_listbox.size()):
+                if self.subcategory_listbox.get(i) == name:
+                    self.subcategory_listbox.selection_set(i)
+            return
+
+        # -- Insert into database
+        new_id = self.master.db.insert_subcategory(category_id, name)
+        if new_id is None:
+            messagebox.showerror(
+                title="Error",
+                message="Failed to create subcategory.",
+            )
+            return
+
+        # -- Refresh listbox and select the new item
+        self._update_subcategory_listbox()
+        for i in range(self.subcategory_listbox.size()):
+            if self.subcategory_listbox.get(i) == name:
+                self.subcategory_listbox.selection_set(i)
+                break
+
+        self.new_subcategory_var.set("")
+
+    def _get_selected_subcategories(self) -> list[str]:
+        """Return list of selected subcategory names from the listbox."""
+        return [
+            self.subcategory_listbox.get(i)
+            for i in self.subcategory_listbox.curselection()
+        ]
+
     def _save_values(self) -> None:
         """
         Show the values of the current video
@@ -259,7 +406,10 @@ class ModifyVideos:
         channel: str = self.video_channel_var.get()
         category: str = self.category_var.get()
 
-        self.master.db.update_video(self.video_id, title, link, channel, category)
+        self.master.db.update_video(
+            self.video_id, title, link, channel, category,
+            subcategories=self._get_selected_subcategories(),
+        )
 
         # Update, Insert, Delete information
         if self._check_video_info():

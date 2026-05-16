@@ -106,7 +106,8 @@ class ManageDB:
             return []
 
     def insert_video(
-        self, title: str, link: str, channel: str, category: str
+        self, title: str, link: str, channel: str, category: str,
+        subcategories: list[str] | None = None,
     ) -> int | None:
         """
         Insert a new video record into the 'videos_table' and 'video_categories_table'.
@@ -116,6 +117,7 @@ class ManageDB:
             link (str): The URL link to the video.
             channel (str): The channel that the video belongs to.
             category (str): The category the video belongs to.
+            subcategories (list[str] | None): Optional subcategory names to assign.
 
         Returns:
             int: video_id or None if an error occurs.
@@ -137,7 +139,11 @@ class ManageDB:
                 (video_id, category_id),
             )
 
-            self.conn.commit()
+            if subcategories:
+                self.set_video_subcategories(video_id, subcategories)
+            else:
+                self.conn.commit()
+
             if result is not None:
                 return video_id
 
@@ -339,7 +345,7 @@ class ManageDB:
         if self.cursor.lastrowid:
             return self.cursor.lastrowid
 
-    def get_category_id(self, category_name: str) -> int:
+    def get_category_id(self, category_name: str) -> int | None:
         """
         Retrieve the ID of a category if it exists.
 
@@ -347,16 +353,19 @@ class ManageDB:
             category_name (str): The name of the category to be checked.
 
         Returns:
-            int: The ID of the existing category.
+            int | None: The ID of the existing category, or None if not found.
         """
         self.cursor.execute(
             "SELECT category_id FROM categories_table WHERE category_name=?",
             (category_name,),
         )
-        category_id = self.cursor.fetchone()
+        row = self.cursor.fetchone()
 
-        # -- Category already exists, get its category_id
-        return category_id[0]
+        # -- Category exists, get its category_id
+        if row is not None:
+            return row[0]
+
+        return None
 
     def get_video_title_by_category(self, category_name: str) -> list:
         """
@@ -379,6 +388,66 @@ class ManageDB:
             (category_name,),
         )
         return self.cursor.fetchall()
+
+    def set_video_subcategories(
+        self, video_id: int, subcategory_names: list[str]
+    ) -> None:
+        """
+        Replace all subcategory associations for a video.
+
+        Clears existing links in video_subcategories_table, then inserts
+        one row per subcategory name. Silently skips names that don't
+        match any row in subcategories_table.
+
+        Args:
+            video_id (int): The ID of the video.
+            subcategory_names (list[str]): Subcategory names to assign.
+        """
+        try:
+            self.cursor.execute(
+                "DELETE FROM video_subcategories_table WHERE video_id=?",
+                (video_id,),
+            )
+            for name in subcategory_names:
+                self.cursor.execute(
+                    "SELECT subcategory_id FROM subcategories_table WHERE subcategory_name=?",
+                    (name,),
+                )
+                row = self.cursor.fetchone()
+                if row is not None:
+                    self.cursor.execute(
+                        "INSERT INTO video_subcategories_table (video_id, subcategory_id) VALUES (?, ?)",
+                        (video_id, row[0]),
+                    )
+            self.conn.commit()
+        except sqlite3.Error as e:
+            print(f"An error occurred while setting video subcategories: {e}")
+            self.conn.rollback()
+
+    def get_subcategories_for_video(self, video_id: int) -> list[str]:
+        """
+        Retrieve subcategory names for a specific video.
+
+        Args:
+            video_id (int): The ID of the video.
+
+        Returns:
+            list[str]: Sorted list of subcategory names.
+        """
+        try:
+            self.cursor.execute(
+                """SELECT st.subcategory_name
+                FROM subcategories_table st
+                JOIN video_subcategories_table vst
+                  ON st.subcategory_id = vst.subcategory_id
+                WHERE vst.video_id = ?
+                ORDER BY st.subcategory_name""",
+                (video_id,),
+            )
+            return [row[0] for row in self.cursor.fetchall()]
+        except sqlite3.Error as e:
+            print(f"An error occurred while fetching subcategories for video: {e}")
+            return []
 
     def get_video_title_by_subcategory(self, subcategory_name: str) -> list:
         """
@@ -447,7 +516,8 @@ class ManageDB:
             return []
 
     def update_video(
-        self, video_id: int, title: str, link: str, channel: str, category: str
+        self, video_id: int, title: str, link: str, channel: str, category: str,
+        subcategories: list[str] | None = None,
     ) -> None:
         """
         Update a video's details in the 'videos_table' and it's categories
@@ -464,6 +534,7 @@ class ManageDB:
             link (str): The new link for the video.
             channel (str): The new channel for the video.
             categories (str): The new category for the video.
+            subcategories (list[str] | None): Optional subcategory names to assign.
 
         Returns:
             None
@@ -485,6 +556,9 @@ class ManageDB:
                 (channel, video_id),
             )
         self.conn.commit()
+
+        if subcategories is not None:
+            self.set_video_subcategories(video_id, subcategories)
 
         if category:
             self._update_category(video_id, category)
@@ -530,12 +604,20 @@ class ManageDB:
             "SELECT category_id FROM video_categories_table WHERE video_id=?",
             (video_id,),
         )
-        vct_current_category_id = self.cursor.fetchone()[0]
+        row = self.cursor.fetchone()
 
         if ct_current_category_id := self.get_or_add_category_id(category):
-            if vct_current_category_id is None:
+            if row is None:
+                # -- No entry exists for this video yet, INSERT a new one
+                self.cursor.execute(
+                    "INSERT INTO video_categories_table (video_id, category_id) VALUES (?, ?)",
+                    (video_id, ct_current_category_id),
+                )
+                self.conn.commit()
+
+            elif (vct_current_category_id := row[0]) is None:
                 # --For some reason the vct_current_category_id is NULL
-                # --Maybe it was insert manually
+                # --Maybe it was inserted manually
                 self.cursor.execute(
                     "UPDATE video_categories_table SET category_id=? WHERE video_id=?",
                     (ct_current_category_id, video_id),
