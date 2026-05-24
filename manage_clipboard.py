@@ -21,6 +21,10 @@ class ClipboardSupport:
         self.popup_menu.add_command(label="Paste", command=self.paste)
         # -- Bind the right button to trigger the popup menu
         self.bind_right_click()
+        # -- Bind keyboard shortcuts (system clipboard)
+        self.widget.bind("<Control-c>", lambda e: self.copy())
+        self.widget.bind("<Control-x>", lambda e: self.cut())
+        self.widget.bind("<Control-v>", lambda e: self.paste())
 
     def bind_right_click(self) -> None:
         """Binds the right-click event to the widget."""
@@ -42,8 +46,8 @@ class ClipboardSupport:
             selected_text = self.widget.selection_get()
         except tk.TclError:
             return  # No text selected, silently ignore
-        self.widget.clipboard_clear()
-        self.widget.clipboard_append(selected_text)
+        self.widget.clipboard_clear(selection="CLIPBOARD")
+        self.widget.clipboard_append(selected_text, selection="CLIPBOARD")
 
     def cut(self) -> None:
         """Cuts the selected text and copies it to the clipboard."""
@@ -51,14 +55,14 @@ class ClipboardSupport:
             selected_text = self.widget.selection_get()
         except tk.TclError:
             return  # No text selected, silently ignore
-        self.widget.clipboard_clear()
-        self.widget.clipboard_append(selected_text)
+        self.widget.clipboard_clear(selection="CLIPBOARD")
+        self.widget.clipboard_append(selected_text, selection="CLIPBOARD")
         self.widget.delete("sel.first", "sel.last")
 
     def paste(self) -> None:
         """Pastes the clipboard content at the cursor position in the widget."""
         try:
-            clipboard_text = self.widget.clipboard_get()
+            clipboard_text = self.widget.clipboard_get(selection="CLIPBOARD")
         except tk.TclError:
             return  # Clipboard empty, silently ignore
         self.widget.insert(tk.INSERT, clipboard_text)
