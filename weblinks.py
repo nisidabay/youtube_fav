@@ -1,4 +1,4 @@
-#!/home/nisidabay/git_projects/youtube_fav/.venv/bin/python
+#!/usr/bin/env python3
 
 # type: ignore
 # A GUI application to manage Youtube videos

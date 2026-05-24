@@ -8,7 +8,6 @@ main thread via the AsyncWorker result queue polled by make_gui.py.
 import asyncio
 import os
 import queue
-import re
 from pathlib import Path
 
 # Get the script directory
@@ -20,9 +19,6 @@ download_dir.mkdir(exist_ok=True)
 
 # Timeout for download (5 minutes)
 DOWNLOAD_TIMEOUT: int = 300
-
-# Pattern to parse yt-dlp progress line: "[download]  XX.X% of ..."
-_PROGRESS_PAT = re.compile(r"\[download\]\s+(\d{1,3}\.\d)%")
 
 
 def _chdir(path: Path) -> None:
@@ -50,36 +46,17 @@ class DownloadLink:
 
             proc = await asyncio.create_subprocess_exec(
                 "yt-dlp", "-f", "bestvideo+bestaudio", link,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.STDOUT,
             )
 
-            # Read stdout line by line with timeout
-            async def _read_stdout() -> int:
-                while proc.stdout is not None:
-                    try:
-                        line = await asyncio.wait_for(
-                            proc.stdout.readline(), timeout=DOWNLOAD_TIMEOUT
-                        )
-                    except asyncio.TimeoutError:
-                        proc.kill()
-                        return -1
-
-                    if not line:
-                        break
-
-                    decoded = line.decode("utf-8", errors="replace").strip()
-                    match = _PROGRESS_PAT.search(decoded)
-                    if match:
-                        percent = int(float(match.group(1)))
-                        result_queue.put_nowait({
-                            "type": "download_progress",
-                            "percent": percent,
-                        })
-
-                return await proc.wait()
-
-            returncode = await _read_stdout()
+            try:
+                returncode = await asyncio.wait_for(
+                    proc.wait(), timeout=DOWNLOAD_TIMEOUT
+                )
+            except asyncio.TimeoutError:
+                proc.kill()
+                returncode = -1
 
             if returncode == 0:
                 result_queue.put_nowait({

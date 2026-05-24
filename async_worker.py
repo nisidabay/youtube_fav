@@ -51,7 +51,7 @@ class AsyncWorker:
         self._loop_ready.set()
         try:
             self._loop.run_until_complete(self._worker())
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, RuntimeError):
             pass
 
     async def _worker(self) -> None:
@@ -124,26 +124,22 @@ class AsyncWorker:
             return self._pending_count > 0
 
     def shutdown(self) -> None:
-        """Cleanly shut down the worker: cancel running tasks, stop loop, join thread.
+        """Cleanly shut down the worker: signal stop, wait for loop to exit, join thread.
 
-        Waits up to 5 seconds for pending tasks to complete.
+        The _worker() coroutine exits its loop when _shutdown_flag is True,
+        which causes run_until_complete to return cleanly. No need to call
+        loop.stop() — that races with the coroutine completing.
         """
         self._shutdown_flag = True
-        if self._loop is not None and self._loop.is_running():
-            # Cancel all pending tasks
-            for task in asyncio.all_tasks(self._loop):
-                task.cancel()
-            # Schedule loop stop
-            self._loop.call_soon_threadsafe(self._loop.stop)
 
-            # Give tasks up to 5s to finish
-            deadline: float = 5.0
-            start = time.monotonic()
-            while time.monotonic() - start < deadline:
-                with self._lock:
-                    if self._pending_count == 0:
-                        break
-                time.sleep(0.05)
+        # Give the worker up to 5s to finish its current task and exit its loop
+        deadline: float = 5.0
+        start = time.monotonic()
+        while time.monotonic() - start < deadline:
+            with self._lock:
+                if self._pending_count == 0 and self._loop is not None and not self._loop.is_running():
+                    break
+            time.sleep(0.1)
 
         if self._thread is not None and self._thread.is_alive():
-            self._thread.join(timeout=6.0)
+            self._thread.join(timeout=1.0)

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
-import subprocess
-import threading
+import webbrowser
 from tkinter import messagebox
 
 from add_videos import AddVideos
@@ -42,8 +41,8 @@ class LinkOperations:
         if confirmation == "yes":
             vp = VideoPlayer()
             try:
-                threading.Thread(target=vp.watch_browser, args=(link,)).start()
-            except (IndexError, subprocess.SubprocessError):
+                vp.watch_browser(link)
+            except Exception:
                 messagebox.showerror("Error", "Failed to preview link!")
 
     def get_link(self, selected_item: tuple) -> str:
@@ -78,8 +77,8 @@ class LinkOperations:
         )
 
         if confirmation == "yes":
-            # Create determinate progress dialog on main thread
-            self.master._download_progress = ProgressDialog(mode="determinate")
+            # Create indeterminate progress dialog on main thread
+            self.master._download_progress = ProgressDialog(mode="indeterminate")
             self.master._download_progress.set_text("Downloading link ...")
             # Submit to async worker
             DownloadLink.download(link, self.master.worker)
