@@ -38,16 +38,27 @@ class ClipboardSupport:
 
     def copy(self) -> None:
         """Copies the selected text to the clipboard."""
-        selected_text = self.widget.selection_get()
+        try:
+            selected_text = self.widget.selection_get()
+        except tk.TclError:
+            return  # No text selected, silently ignore
         self.widget.clipboard_clear()
         self.widget.clipboard_append(selected_text)
 
     def cut(self) -> None:
         """Cuts the selected text and copies it to the clipboard."""
-        self.copy()
+        try:
+            selected_text = self.widget.selection_get()
+        except tk.TclError:
+            return  # No text selected, silently ignore
+        self.widget.clipboard_clear()
+        self.widget.clipboard_append(selected_text)
         self.widget.delete("sel.first", "sel.last")
 
     def paste(self) -> None:
         """Pastes the clipboard content at the cursor position in the widget."""
-        if clipboard_text := self.widget.clipboard_get():
-            self.widget.insert(tk.INSERT, clipboard_text)
+        try:
+            clipboard_text = self.widget.clipboard_get()
+        except tk.TclError:
+            return  # Clipboard empty, silently ignore
+        self.widget.insert(tk.INSERT, clipboard_text)
