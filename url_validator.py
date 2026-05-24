@@ -114,20 +114,20 @@ class UrlValidator:
             result_queue: The worker's result queue for streaming results.
         """
         timeout = aiohttp.ClientTimeout(total=10)
+        broken_count = 0
         async with aiohttp.ClientSession(timeout=timeout) as session:
-            tasks = [
+            coros = [
                 UrlValidator._validate_one(session, item, url)
                 for item, url in items_with_urls
             ]
-            results = await asyncio.gather(*tasks, return_exceptions=True)
-
-        broken_count = 0
-        for result in results:
-            if isinstance(result, Exception):
-                result = {"type": "validation", "item": "unknown", "status": "unavailable"}
-            result_queue.put_nowait(result)
-            if result.get("status") == "unavailable":
-                broken_count += 1
+            for coro in asyncio.as_completed(coros):
+                try:
+                    result = await coro
+                except Exception:
+                    result = {"type": "validation", "item": "unknown", "status": "unavailable"}
+                result_queue.put_nowait(result)
+                if result.get("status") == "unavailable":
+                    broken_count += 1
 
         result_queue.put_nowait({
             "type": "validation_done",
