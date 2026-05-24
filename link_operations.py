@@ -10,6 +10,7 @@ from filter_videos import FilterVideos
 from modify_categories import ModifyCategories
 from modify_videos import ModifyVideos
 from player import VideoPlayer
+from progressbar_dialog import ProgressDialog
 from rate_videos import RateVideo
 from url_validator import UrlValidator
 
@@ -61,7 +62,7 @@ class LinkOperations:
         return video_data[0]["link"]
 
     def download_link(self) -> None:
-        """Download link"""
+        """Download link via async worker."""
 
         if selected_item := self.master.treeview.selection():
             link = self.get_link(selected_item)
@@ -77,7 +78,13 @@ class LinkOperations:
         )
 
         if confirmation == "yes":
-            DownloadLink.download(link)
+            # Create determinate progress dialog on main thread
+            self.master._download_progress = ProgressDialog(mode="determinate")
+            self.master._download_progress.set_text("Downloading link ...")
+            # Submit to async worker
+            DownloadLink.download(link, self.master.worker)
+            # Start polling timer
+            self._start_polling()
 
     def add_links(self) -> None:
         """Show a dialog box to insert videos."""
@@ -213,27 +220,32 @@ class LinkOperations:
         )
 
         if confirmation == "yes":
-            self.validate_links()
             self.master.treeview.setup_tags()
+            self.validate_links()
 
     def validate_links(self) -> None:
-        """Check the links"""
-
-        # Set the flag to the parent to avoid exit the application
-        self.master.validating_links_active = True
+        """Check the links via async worker."""
 
         # The database contains records
         if self.master.query_videos:
-            self.master.after(
-                0, lambda: UrlValidator.check_video_availability(self.master.treeview)
-            )
-            self.master.treeview.update_idletasks()
+            # Create indeterminate progress dialog on main thread
+            self.master._validation_progress = ProgressDialog(mode="indeterminate")
+            self.master._validation_progress.set_text("Validating links. Please wait ...")
+            # Submit to async worker
+            UrlValidator.check_video_availability(self.master.treeview, self.master.worker)
+            # Start polling timer
+            self._start_polling()
         else:
             messagebox.showwarning(
                 title="No link found", message="The database has no links!"
             )
 
         return None
+
+    def _start_polling(self) -> None:
+        """Start the async task polling timer if not already running."""
+        if self.master._poll_timer_id is None:
+            self.master._poll_timer_id = self.master.after(100, self.master._poll_async_tasks)
 
     def filter_links(self) -> None:
         """Filter videos on category or channel."""

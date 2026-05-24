@@ -12,8 +12,9 @@ from chatty_crud import ManageDB
 from choose_themes import ChooseThemes
 from collap_frame import CollapsingFrame
 from create_widgets import *
+from async_worker import AsyncWorker
 from link_operations import LinkOperations
-from url_validator import UrlValidator
+from progressbar_dialog import ProgressDialog
 
 script_dir = Path(__file__).resolve().parent
 
@@ -30,8 +31,14 @@ class MakeGui(ttk.Window):
         self.title("Video Links Management")
         self.geometry("1000x600")
 
-        # Check if video_link validation is active and abort exiting the App
-        self.validating_links_active: bool = False
+        # Async worker for downloads and validation
+        self.worker = AsyncWorker()
+        self.worker.start()
+        self._poll_timer_id: str | None = None
+
+        # Track active progress dialogs for result handling
+        self._validation_progress: ProgressDialog | None = None
+        self._download_progress: ProgressDialog | None = None
 
         self.db = Database()
         self._pack_widgets()
@@ -42,6 +49,90 @@ class MakeGui(ttk.Window):
         self._apply_font_size()
 
         self.mainloop()
+
+    def _poll_async_tasks(self) -> None:
+        """Poll worker result queue at 100ms intervals and dispatch results.
+
+        All widget updates happen on the main thread by construction.
+        Timer auto-starts when a task is submitted (via link_operations)
+        and auto-cancels when queue is empty with no pending tasks.
+        """
+        results = self.worker.get_results()
+        for result in results:
+            self._handle_result(result)
+
+        # Continue polling if there are pending tasks
+        if self.worker.has_pending_tasks():
+            self._poll_timer_id = self.after(100, self._poll_async_tasks)
+        else:
+            self._poll_timer_id = None
+
+    def _handle_result(self, result: dict) -> None:
+        """Dispatch a result from the worker to the appropriate handler.
+
+        Args:
+            result: Dict with at least a "type" key.
+        """
+        result_type = result.get("type", "")
+
+        if result_type == "validation":
+            item = result.get("item", "")
+            status = result.get("status", "")
+            if item and item in self.treeview.get_children():
+                if status == "unavailable":
+                    self.treeview.item(item, tags=("unavailable",))
+                else:
+                    self.treeview.item(item, tags=("validating",))
+
+        elif result_type == "validation_done":
+            # Close progress dialog
+            if self._validation_progress is not None:
+                self._validation_progress.stop()
+                self._validation_progress = None
+
+            broken_count = result.get("broken_count", 0)
+            if broken_count == 0:
+                _msg = "All links are valid!"
+            elif broken_count == 1:
+                _msg = f"{broken_count} invalid link found!"
+            else:
+                _msg = f"{broken_count} invalid links found!"
+            messagebox.showinfo(title="Checking links", message=_msg)
+
+        elif result_type == "download_progress":
+            if self._download_progress is not None:
+                percent = result.get("percent", 0)
+                self._download_progress.set_progress(percent)
+
+        elif result_type == "download_done":
+            if self._download_progress is not None:
+                self._download_progress.stop()
+                self._download_progress = None
+            messagebox.showinfo(
+                title="Link Downloaded",
+                message=result.get("message", "Video link downloaded!"),
+            )
+
+        elif result_type == "download_error":
+            if self._download_progress is not None:
+                self._download_progress.stop()
+                self._download_progress = None
+            messagebox.showerror(
+                title="Error",
+                message=result.get("message", "Failed to download link"),
+            )
+
+        elif result_type == "error":
+            if self._download_progress is not None:
+                self._download_progress.stop()
+                self._download_progress = None
+            if self._validation_progress is not None:
+                self._validation_progress.stop()
+                self._validation_progress = None
+            messagebox.showerror(
+                title="Worker Error",
+                message=result.get("message", "An internal error occurred"),
+            )
 
     def _pack_widgets(self) -> None:
         """Creates and packs all the widgets."""
@@ -400,14 +491,15 @@ class MakeGui(ttk.Window):
         return f"{width}x{height}+{xpos}+{ypos}"
 
     def exit(self) -> None:
-        """Allow or prevent the application to quit if check_video_availability"""
+        """Allow or prevent the application to quit if async tasks are pending."""
 
-        if self.validating_links_active and UrlValidator.validation_flag:
+        if self.worker.has_pending_tasks():
             messagebox.showwarning(
                 title="Process running",
-                message="Wait for the links validation to finished!",
+                message="Wait for the active operation to finish!",
             )
         else:
+            self.worker.shutdown()
             self.quit()
 
 

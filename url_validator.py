@@ -1,128 +1,161 @@
 #!/usr/bin/env python3
+"""URL validation using async worker (aiohttp instead of requests).
 
-import contextlib
-import threading
-from tkinter import messagebox, ttk
+All Tk widget calls (treeview.item, messagebox) happen exclusively on the main
+thread via the AsyncWorker result queue polled by make_gui.py.
+"""
 
-import requests  # type: ignore
+import asyncio
+import queue
+from typing import Any, Dict, List
 
-from progressbar_dialog import ProgressDialog  # type:ignore
+import aiohttp
+
+from async_worker import AsyncWorker  # type: ignore
 
 
 class UrlValidator:
-    """
-    Check URLs and video availability.
-    """
+    """Check URLs and video availability via async HTTP."""
 
     BROWSER_ERROR = (
         '"playabilityStatus":{"status":"ERROR","reason":"El vídeo no está disponible"'
     )
 
-    broken_links_counter: int = 0
-
-    # Validation flag
-    validation_flag: bool = True
-
     @staticmethod
-    def _try_site(url: str) -> bool:
-        """
-        Check if a given URL is accessible.
+    async def _try_site(session: aiohttp.ClientSession, url: str) -> bool:
+        """Check if a given URL is accessible (YouTube-specific check).
 
         Args:
-            url (str): The URL to check.
+            session: An active aiohttp ClientSession.
+            url: The URL to check.
 
         Returns:
-            bool: True if the URL is accessible, False otherwise.
+            True if the URL is accessible and the video is available.
         """
-        with contextlib.suppress(requests.exceptions.RequestException):
-            request = requests.get(url)
-            return UrlValidator.BROWSER_ERROR not in request.text
-        return False
+        try:
+            async with session.get(url) as resp:
+                if resp.status != 200:
+                    return False
+                text = await resp.text()
+                return UrlValidator.BROWSER_ERROR not in text
+        except Exception:
+            return False
 
     @staticmethod
-    def is_valid_url(url: str) -> bool:
-        """
-        Check if a given URL is valid.
+    async def _is_valid_url(session: aiohttp.ClientSession, url: str) -> bool:
+        """Check if a given URL is valid (HTTPS, returns 200).
 
         Args:
-            url (str): The URL to check.
+            session: An active aiohttp ClientSession.
+            url: The URL to check.
 
         Returns:
-            bool: True if the URL is valid, False otherwise.
+            True if the URL is valid.
         """
         if url.startswith("http://") or url.startswith("www"):
             return False
 
-        with contextlib.suppress(requests.exceptions.RequestException):
-            request = requests.get(url)
-            return request.status_code == requests.codes.ok
-        return False
+        try:
+            async with session.get(url) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
 
     @staticmethod
-    def is_youtube_video_available(url: str) -> bool:
-        """
-        Check if a YouTube video is available at the given URL.
+    async def _is_youtube_video_available(session: aiohttp.ClientSession, url: str) -> bool:
+        """Check if a YouTube video is available at the given URL.
 
         Args:
-            url (str): The URL to check.
+            session: An active aiohttp ClientSession.
+            url: The URL to check.
 
         Returns:
-            bool: True if the YouTube video is available, False otherwise.
+            True if the YouTube video is available.
         """
-        return UrlValidator._try_site(url)
+        return await UrlValidator._try_site(session, url)
 
     @staticmethod
-    def check_video_availability(treeview: ttk.Treeview) -> None:
-        """
-        Check the availability of video links in a Treeview widget.
+    async def _validate_one(
+        session: aiohttp.ClientSession,
+        item: str,
+        url: str,
+    ) -> Dict[str, Any]:
+        """Validate a single URL and return a result dict.
 
         Args:
-            treeview (ttk.Treeview): The Treeview widget containing video links.
+            session: Shared aiohttp ClientSession.
+            item: The treeview item ID for result correlation.
+            url: The URL to validate.
 
         Returns:
-            None
+            Result dict with type, item, and status.
         """
+        try:
+            if not await UrlValidator._is_valid_url(session, url):
+                return {"type": "validation", "item": item, "status": "unavailable"}
 
-        progress_dialog = ProgressDialog()
-        progress_dialog.start()
+            if "you" in url:
+                if not await UrlValidator._is_youtube_video_available(session, url):
+                    return {"type": "validation", "item": item, "status": "unavailable"}
 
-        def _validate() -> None:
-            """
-            Internal function to perform the video link validation.
-            """
+            return {"type": "validation", "item": item, "status": "valid"}
+        except Exception:
+            return {"type": "validation", "item": item, "status": "unavailable"}
 
-            for item in treeview.get_children():
-                video_link: str = treeview.item(item, "values")[2]
-                if (
-                    UrlValidator.is_valid_url(video_link)
-                    and "you" in video_link
-                    and UrlValidator.is_youtube_video_available(video_link)
-                ):
-                    treeview.item(item, tags=())
-                    treeview.item(item, tags=("validating"))
-                elif UrlValidator.is_valid_url(video_link):
-                    treeview.item(item, tags=())
-                    treeview.item(item, tags=("validating"))
-                else:
-                    treeview.item(item, tags=("unavailable",))
-                    UrlValidator.broken_links_counter += 1
+    @staticmethod
+    async def _validate_all_coro(
+        items_with_urls: List[tuple],
+        result_queue: queue.Queue,
+    ) -> None:
+        """Coroutine that validates all URLs concurrently and streams results.
 
-            progress_dialog.stop()
-            UrlValidator.validation_flag = False
+        Args:
+            items_with_urls: List of (item_id, url) tuples.
+            result_queue: The worker's result queue for streaming results.
+        """
+        timeout = aiohttp.ClientTimeout(total=10)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            tasks = [
+                UrlValidator._validate_one(session, item, url)
+                for item, url in items_with_urls
+            ]
+            results = await asyncio.gather(*tasks, return_exceptions=True)
 
-            if UrlValidator.broken_links_counter == 0:
-                _message = "All links are valid!"
-            elif UrlValidator.broken_links_counter == 1:
-                _message = f"{UrlValidator.broken_links_counter} invalid link found!"
-            elif UrlValidator.broken_links_counter > 1:
-                _message = f"{UrlValidator.broken_links_counter} invalid links found!"
+        broken_count = 0
+        for result in results:
+            if isinstance(result, Exception):
+                result = {"type": "validation", "item": "unknown", "status": "unavailable"}
+            result_queue.put_nowait(result)
+            if result.get("status") == "unavailable":
+                broken_count += 1
 
-            messagebox.showinfo(
-                title="Checking links",
-                message=f"{_message}",
-            )
+        result_queue.put_nowait({
+            "type": "validation_done",
+            "broken_count": broken_count,
+        })
 
-            # Reset counter
-            UrlValidator.broken_links_counter = 0
+    @staticmethod
+    def check_video_availability(
+        treeview,
+        worker: AsyncWorker,
+    ) -> None:
+        """Submit URL validation to the async worker.
 
-        threading.Thread(target=_validate).start()
+        Takes a snapshot of treeview items at call time. All Tk widget
+        updates happen later via result polling in make_gui.py.
+
+        Args:
+            treeview: The ttk.Treeview containing video links.
+            worker: The AsyncWorker instance.
+        """
+        # Snapshot treeview items at submission time
+        items = list(treeview.get_children())
+        items_with_urls = [
+            (item, treeview.item(item, "values")[2])
+            for item in items
+        ]
+
+        worker.submit_task(
+            UrlValidator._validate_all_coro(items_with_urls, worker.result_queue),
+            task_id="validation",
+        )
