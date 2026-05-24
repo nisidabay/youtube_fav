@@ -41,9 +41,6 @@ information and layout.
 - **Preview Video:** Directly open and preview selected videos on YouTube,
 allowing for easy access and enjoyment of content.
 
-- **Mail Video:** Share videos by sending them via email, specifying the subject
-and recipient's email address for easy sharing.
-
 - **Theme Switching:** Switch between two themes, providing a customizable
 interface.
 

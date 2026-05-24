@@ -186,20 +186,6 @@ class MakeGui(ttk.Window):
             bootstyle="danger",
         )
 
-        self.mail_button = ButtonCreator(
-            utilities_frame,
-            text="Mail video",
-            width=12,
-            command=self.link_operations.mail_link,
-            bootstyle="info",
-        )
-        self.mail_button.pack(pady=10)
-
-        ToolTip(
-            self.mail_button,
-            text="Mail the selected video",
-            bootstyle="danger",
-        )
         self.check_links_button = ButtonCreator(
             utilities_frame,
             text="Validate links",

@@ -7,7 +7,6 @@ from tkinter import messagebox
 from add_videos import AddVideos
 from download_link import DownloadLink
 from filter_videos import FilterVideos
-from mail_video import MailVideo
 from modify_categories import ModifyCategories
 from modify_videos import ModifyVideos
 from player import VideoPlayer
@@ -60,24 +59,6 @@ class LinkOperations:
         video_data = self.master.db.get_videos(video_id)
 
         return video_data[0]["link"]
-
-    def mail_link(self) -> None:
-        """Mail the video link
-
-        returns:
-            None
-
-        """
-
-        if selected_item := self.master.treeview.selection():
-            link = self.get_link(selected_item)
-        else:
-            messagebox.showwarning(
-                title="No link selected", message="Please select a link to e-mail!"
-            )
-            return
-
-        MailVideo(self.master, link)
 
     def download_link(self) -> None:
         """Download link"""
