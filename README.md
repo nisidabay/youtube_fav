@@ -1,85 +1,135 @@
-# Youtube Favorites DB
+# youtube_fav
 
-## Description
+YouTube video library manager — desktop GUI for organizing, rating, and downloading your YouTube video collection.
 
-YouTube Favorites is a Python program built with Tkinter and Bootstrap themes
-that allows users to save and manage their favorite YouTube videos through an
-SQL database.
+## Features
 
-The program offers the following features:
+- **CRUD operations** — add, edit, delete video entries with title, URL, channel, category, subcategories, and notes
+- **Smart filtering** — filter by category, channel, rating (1–5 stars), or subcategory
+- **Link validation** — concurrent URL checking via aiohttp, broken links highlighted in red
+- **Video download** — download videos via yt-dlp to `~/Downloads/youtube_videos/`
+- **Star ratings** — rate videos 1–5 stars
+- **Category management** — add/delete categories and subcategories, inline creation from dialogs
+- **Theme switching** — dark (vapor) and light (minty) ttkbootstrap themes
+- **Database backup** — one-click SQLite backup and restore
+- **Right-click context menu** — add, edit, delete, watch, download, validate, filter, refresh
+- **Clipboard** — Wayland-aware copy/cut/paste on all text fields via wl-copy/wl-paste
+- **Collapsible sidebar** — accordion-style sidebar with CRUD, Utilities, Backup, and Quit sections
+- **Open in browser** — watch selected video in your default browser
 
-- **Add Videos:** Add your favorite YouTube videos by providing details such as
-the title, link, YouTube channel name, category, and additional information like
-a description.
+## Requirements
 
-- **Modify Videos:** Modify the information of previously added videos, allowing
-them to update details as needed.
+### System
+- Linux with Wayland compositor
+- `wl-copy` and `wl-paste` (from `wl-clipboard` package)
+- `yt-dlp` (for video downloads)
 
-- **Delete Videos:** Remove videos from your collection, providing flexibility
-in managing your favorites.
+### Python
+- Python 3.11+
+- Virtual environment recommended
 
-- **Filter Videos:** Filter videos based on categories, channels, subcategories,
-and ratings, making it easy to search and organize your collection.
+### Dependencies
 
-- **Rate Videos:** Rate videos to express your preferences and help prioritize
-the most liked content.
-
-- **Manage Categories:** Add, rename, or delete categories and subcategories to
-organize your video library hierarchically.
-
-- **Subcategories:** Refine your organization by assigning subcategories to
-videos. Subcategories belong to a parent category and can be managed via the
-**Categories** dialog. In the **Add/Modify** video dialogs, select the parent
-category first, then choose from the available subcategories (multi-select with
-click-to-toggle). You can also **create new subcategories inline** — type a
-name in the entry field below the listbox and click the **+** button to
-immediately create it under the current category and select it.
-
-- **Refresh View:** Refresh the view to ensure they have the most up-to-date
-information and layout.
-
-- **Preview Video:** Directly open and preview selected videos on YouTube,
-allowing for easy access and enjoyment of content.
-
-- **Theme Switching:** Switch between two themes, providing a customizable
-interface.
-
-## Table of Contents
-
-- [Installation](#installation)
-- [Usage](#usage)
-- [Screenshots](#screenshots)
-- [License](#license)
+```
+Pillow
+aiohttp>=3.9
+ttkbootstrap==1.10.1
+yt-dlp
+pyyaml
+```
 
 ## Installation
 
-1. Clone the project repo into your 'bin' folder
-2. Create a symbolic link in the 'bin' folder:
-
-    `ln -s youtube_fav/tk-videos.py`
-
-3. Make the script executable:
-
-    `chmod +x tk-videos.py`
-
-4. Run tk-videos.py
+```bash
+git clone <repo-url> ~/git_projects/youtube_fav
+cd ~/git_projects/youtube_fav
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
 ## Usage
 
-When running the program for the first name, a DB named 'videos.db' will be
-created. If the repo gets updated and you decide to update your program, make
-sure to temporarily back up your 'videos.db' file just in case. Once you have
-the latest version installed, rename your DB file to 'videos.db' again.
+```bash
+# Launch via the wrapper script
+~/bin/weblinks.sh
 
-## Screenshots
+# Or directly
+cd ~/git_projects/youtube_fav
+source .venv/bin/activate
+python weblinks.py
+```
 
-![Screenshot 1](screenshots/screenshot1.png)
+The database (`videos.db`) is auto-created on first run. 20 default categories are pre-populated.
 
-![Screenshot 2](screenshots/screenshot2.png)
+### Sidebar Sections
+
+| Section | Actions |
+|---|---|
+| **CRUD** | Add video, Edit video, Delete video, Refresh |
+| **Utilities** | Validate links (check all URLs), Download video, Watch video, Filter by…, Rate video |
+| **Backup** | Backup database, Restore database |
+| **Quit** | Exit application |
+
+### Treeview
+
+- **Double-click** a row to edit it
+- **Right-click** for context menu (12 actions)
+- Links with notes shown in **green**, broken links in **red**
+- **Ctrl+click** or **Shift+click** for multi-select (delete multiple videos at once)
+
+## Architecture
+
+```
+weblinks.py           → Entry point
+make_gui.py           → Main window, async polling, theme/backup
+├── link_operations.py  → Action dispatcher (all button clicks)
+├── chatty_crud.py      → SQLite CRUD layer (8 tables)
+├── async_worker.py     → asyncio event loop on daemon thread
+├── create_widgets.py   → Widget factory + Treeview
+└── collap_frame.py     → Accordion sidebar
+
+Dialogs:
+├── add_videos.py         → Add new video
+├── modify_videos.py      → Edit existing video
+├── modify_categories.py  → Manage categories & subcategories
+├── filter_videos.py      → Filter collection
+├── rate_videos.py        → Star rating
+├── download_link.py      → yt-dlp download (async)
+├── url_validator.py      → aiohttp link checker (async)
+├── player.py             → Open in browser
+├── choose_themes.py      → Theme picker
+└── progressbar_dialog.py → Progress bar
+
+Infrastructure:
+├── manage_clipboard.py   → Wayland clipboard (wl-copy/wl-paste)
+├── backup_utils.py       → DB backup/restore
+├── default_themes.yaml   → Theme config
+└── .gitignore
+```
+
+### Async Worker
+
+Long-running I/O (downloads, URL validation) runs on a daemon thread with its own asyncio event loop. Results are streamed back to the main thread via a thread-safe queue, polled at 100ms intervals. The GUI never blocks.
+
+### Database
+
+SQLite3 with 8 tables: videos, categories, video-categories (M:1), info, video-info (1:1), ratings, video-ratings (M:1), subcategories, video-subcategories (M:N). Full cascading deletes on video removal.
+
+## Testing
+
+```bash
+pytest tests/ -v
+```
+
+22 tests covering async worker lifecycle and URL validation.
+
+## Configuration
+
+- **yt-dlp config**: `~/.config/yt-dlp/config` (stow-managed from `~/dotfiles`)
+- **Download path**: `~/Downloads/youtube_videos/`
+- **Theme**: `default_themes.yaml` (dark: "vapor", light: "minty")
 
 ## License
 
-This project is licensed under the [MIT
-License](https://opensource.org/licenses/MIT). See the [LICENSE](LICENSE) file
-for more details.
-
+MIT
