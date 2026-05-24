@@ -6,7 +6,7 @@ import ttkbootstrap as ttk
 import yaml
 from ttkbootstrap.tooltip import ToolTip
 
-from create_widgets import ButtonCreator, LabelCreator
+from create_widgets import ButtonCreator, LabelCreator, UI_FONT
 
 script_dir = Path(__file__).resolve().parent
 
@@ -52,7 +52,7 @@ class ChooseThemes:
         ]
 
         # -- Labels
-        LabelCreator(self.theme_dialog, text="Theme chooser", font=("Arial", 12)).grid(
+        LabelCreator(self.theme_dialog, text="Theme chooser", font=UI_FONT).grid(
             row=0, column=0, columnspan=3
         )
         LabelCreator(self.theme_dialog, text="Dark themes").grid(row=1, column=0)
@@ -107,7 +107,7 @@ class ChooseThemes:
         self.lbl_themes_change = LabelCreator(
             self.theme_dialog,
             text="",
-            font=("Arial", 12),
+            font=UI_FONT,
             bootstyle="info",
         )
         self.lbl_themes_change.grid(row=4, column=0, columnspan=3)

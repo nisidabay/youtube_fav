@@ -5,6 +5,7 @@ from tkinter import messagebox
 from tkinter.scrolledtext import ScrolledText
 from ttkbootstrap.tooltip import ToolTip  # type:ignore
 from manage_clipboard import ClipboardSupport
+from create_widgets import UI_FONT_SMALL
 from typing import Any
 
 
@@ -209,7 +210,7 @@ class ModifyVideos:
         self.subcategory_hint = ttk.Label(
             self.modifyvideos_dialog,
             text="No subcategories. Add them via Categories → Add subcategory",
-            font=("", 9, "italic"),
+            font=UI_FONT_SMALL,
             foreground="gray",
         )
         self.subcategory_hint.pack()

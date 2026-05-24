@@ -11,7 +11,8 @@ from backup_utils import create_backup, restore_backup
 from chatty_crud import ManageDB
 from choose_themes import ChooseThemes
 from collap_frame import CollapsingFrame
-from create_widgets import *
+from create_widgets import *  # noqa: F401,F403
+from create_widgets import UI_FONT, UI_FONT_BOLD
 from async_worker import AsyncWorker
 from link_operations import LinkOperations
 from progressbar_dialog import ProgressDialog
@@ -465,10 +466,10 @@ class MakeGui(ttk.Window):
         return self.themes
 
     def _apply_font_size(self) -> None:
-        """Set persistent font size accross themes"""
+        """Set persistent font size across themes"""
 
-        self.style.configure("Treeview", font=("Arial", 12))
-        self.style.configure("Treeview.Heading", font=("Arial", 12, "bold"))
+        self.style.configure("Treeview", font=UI_FONT)
+        self.style.configure("Treeview.Heading", font=UI_FONT_BOLD)
 
     def center_window(self, width, height) -> str:
         """

@@ -4,6 +4,11 @@ import tkinter as tk
 
 import ttkbootstrap as ttk
 
+# App-wide font configuration
+UI_FONT = ("Fira Sans", 11)
+UI_FONT_BOLD = ("Fira Sans", 11, "bold")
+UI_FONT_SMALL = ("Fira Sans", 9, "italic")
+
 
 class FrameCreator(ttk.Frame):
     def __init__(self, *args, **kwargs) -> None:
@@ -56,35 +61,57 @@ class TreeViewSetup(ttk.Treeview):
         self.setup_tags()
 
         self.bind("<Button-3>", self.show_popup_menu)
+        self.bind("<Double-Button-1>", self._on_double_click)
+        self._ctx_menu = None  # Built lazily when needed
 
-    def show_popup_menu(self, event) -> None:
-        """Create a context menu with a delay before showing."""
-
-        self._menu = ttk.Menu(self, tearoff=0, font=("Arial", 12))
-        self._menu.add_command(
+    def _build_context_menu(self) -> None:
+        """Build the right-click context menu (built lazily after all init is done)."""
+        if self._ctx_menu is not None:
+            return
+        self._ctx_menu = tk.Menu(self, tearoff=0)
+        self._ctx_menu.add_command(
             label="Add link", command=self.parent.link_operations.add_links
         )
-        self._menu.add_command(
+        self._ctx_menu.add_command(
+            label="Edit link", command=self.parent.link_operations.edit_selected_link
+        )
+        self._ctx_menu.add_command(
             label="Delete link", command=self.parent.link_operations.delete_link
         )
-        self._menu.add_command(
-            label="Filter links", command=self.parent.link_operations.filter_links
+        self._ctx_menu.add_separator()
+        self._ctx_menu.add_command(
+            label="Watch video", command=self.parent.link_operations.watch_link
         )
-        self._menu.add_command(
-            label="Modify link", command=self.parent.link_operations.edit_selected_link
+        self._ctx_menu.add_command(
+            label="Download link", command=self.parent.link_operations.download_link
         )
-        self._menu.add_command(
+        self._ctx_menu.add_command(
+            label="Validate links", command=self.parent.link_operations.check_link
+        )
+        self._ctx_menu.add_separator()
+        self._ctx_menu.add_command(
             label="Rate links", command=self.parent.link_operations.rate_selected_video
         )
-
-        # define the delay time in milliseconds (adjust as needed)
-        popup_menu_delay_time = 200
-
-        # schedule the showing of the popup menu after the delay
-        self.after(
-            popup_menu_delay_time,
-            lambda: self._menu.tk_popup(event.x_root, event.y_root),
+        self._ctx_menu.add_command(
+            label="Filter links", command=self.parent.link_operations.filter_links
         )
+        self._ctx_menu.add_command(
+            label="Categories", command=self.parent.link_operations.modify_categories
+        )
+        self._ctx_menu.add_separator()
+        self._ctx_menu.add_command(
+            label="Refresh", command=self.parent.update_data
+        )
+
+    def show_popup_menu(self, event) -> None:
+        """Show the context menu immediately (no delay)."""
+        self._build_context_menu()
+        self._ctx_menu.tk_popup(event.x_root, event.y_root)
+
+    def _on_double_click(self, event) -> None:
+        """Double-click opens edit dialog for the selected row."""
+        if self.selection():
+            self.parent.link_operations.edit_selected_link()
 
     def setup_headings(self):
         headings = {

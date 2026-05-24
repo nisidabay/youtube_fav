@@ -4,6 +4,7 @@ from tkinter import messagebox
 import ttkbootstrap as ttk  # type:ignore
 from ttkbootstrap.tooltip import ToolTip  # type:ignore
 from manage_clipboard import ClipboardSupport
+from create_widgets import UI_FONT_SMALL
 from typing import Any
 
 
@@ -197,7 +198,7 @@ class AddVideos:
         self.subcategory_hint = ttk.Label(
             self.addvideos_dialog,
             text="No subcategories. Add them via Categories → Add subcategory",
-            font=("", 9, "italic"),
+            font=UI_FONT_SMALL,
             foreground="gray",
         )
         self.subcategory_hint.pack()

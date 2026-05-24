@@ -4,6 +4,7 @@ from tkinter import messagebox
 
 import ttkbootstrap as ttk
 from ttkbootstrap.tooltip import ToolTip
+from create_widgets import UI_FONT
 
 
 class RateVideo:
@@ -44,7 +45,7 @@ class RateVideo:
         title = ttk.Label(
             top_frame,
             textvariable=title_var,
-            font=("Arial", 12),
+            font=UI_FONT,
         )
         title.pack(pady=5)
 
@@ -57,7 +58,7 @@ class RateVideo:
             width=60,
             textvariable=self.link_title_var,
             bootstyle="info",  # type:ignore
-            font=("Arial", 12),
+            font=UI_FONT,
         )
         link_title.pack()
 
