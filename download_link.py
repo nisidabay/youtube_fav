@@ -11,7 +11,7 @@ from progressbar_dialog import ProgressDialog  # type:ignore
 script_dir = Path(__file__).resolve().parent
 
 # Download_dir
-download_dir = script_dir / "downloaded_links"
+download_dir = Path.home() / "Downloads" / "youtube_videos"
 download_dir.mkdir(exist_ok=True)
 
 
@@ -41,7 +41,7 @@ class DownloadLink:
                     progress_dialog.stop()
                     messagebox.showinfo(
                         title="Link Downloaded",
-                        message="Video link downloaded in <downloaded_links> folder!",
+                        message="Video link downloaded in ~/Downloads/youtube_videos!",
                     )
                 else:
                     raise subprocess.SubprocessError
