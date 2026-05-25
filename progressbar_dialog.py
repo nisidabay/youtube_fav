@@ -11,15 +11,22 @@ class ProgressDialog(tk.Toplevel):
       - "determinate": call set_progress(0-100) to update percentage
     """
 
-    def __init__(self, mode: str = "indeterminate") -> None:
+    def __init__(
+        self,
+        mode: str = "indeterminate",
+        title: str = "Progress",
+        label_text: str = "Please wait...",
+    ) -> None:
         """
         Initialize the ProgressDialog.
 
         Args:
             mode: "indeterminate" for animated bar, "determinate" for percent bar.
+            title: Window title.
+            label_text: Text displayed above the progress bar.
         """
         super().__init__()
-        self.title("Progress Dialog")
+        self.title(title)
         self.attributes("-topmost", True)
         self.geometry("300x100")
         self.resizable(False, False)
@@ -27,7 +34,7 @@ class ProgressDialog(tk.Toplevel):
         self.mode = mode
 
         # Create a label
-        self.label = ttk.Label(self, text="Validating links. Please wait ...")
+        self.label = ttk.Label(self, text=label_text)
         self.label.pack(pady=10)
 
         # Create a progress bar

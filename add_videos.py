@@ -285,7 +285,7 @@ class AddVideos:
 
     def _toggle_info_dialog(self) -> None:
         """Toggle the Additional info dialog."""
-        self.info_dialog = VideoInfo() if self.info_var.get() == 1 else ""
+        self.info_dialog = VideoInfo() if self.info_var.get() == 1 else None
         self.info_var.set(0)
 
     def _update_subcategory_listbox(self, *args: object) -> None:
@@ -429,10 +429,8 @@ class AddVideos:
             bool: True if the video has additional information, False otherwise.
         """
         if (
-            hasattr(self.info_dialog, "additional_information")
+            self.info_dialog is not None
             and self.info_dialog.additional_information
         ):
-            self.info_var.set(0)
             return True
-        self.info_var.set(0)
         return False

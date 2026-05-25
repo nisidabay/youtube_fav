@@ -78,8 +78,11 @@ class LinkOperations:
 
         if confirmation == "yes":
             # Create indeterminate progress dialog on main thread
-            self.master._download_progress = ProgressDialog(mode="indeterminate")
-            self.master._download_progress.set_text("Downloading link ...")
+            self.master._download_progress = ProgressDialog(
+                mode="indeterminate",
+                title="Downloading",
+                label_text="Downloading link...",
+            )
             # Submit to async worker
             DownloadLink.download(link, self.master.worker)
             # Start polling timer
@@ -228,8 +231,11 @@ class LinkOperations:
         # The database contains records
         if self.master.query_videos:
             # Create indeterminate progress dialog on main thread
-            self.master._validation_progress = ProgressDialog(mode="indeterminate")
-            self.master._validation_progress.set_text("Validating links. Please wait ...")
+            self.master._validation_progress = ProgressDialog(
+                mode="indeterminate",
+                title="Validating",
+                label_text="Validating links. Please wait...",
+            )
             # Submit to async worker
             UrlValidator.check_video_availability(self.master.treeview, self.master.worker)
             # Start polling timer
