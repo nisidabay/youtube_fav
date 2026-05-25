@@ -115,10 +115,10 @@ class TreeViewSetup(ttk.Treeview):
 
     def setup_headings(self):
         headings = {
-            "video_id": "Link_id",
+            "video_id": "#",
             "video_title": "Title",
             "video_link": "Link",
-            "video_channel": "Channel/Site",
+            "video_channel": "Channel",
             "video_rating": "Rating",
         }
         for key, value in headings.items():

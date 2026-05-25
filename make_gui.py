@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
+"""Main GUI window for youtube_fav."""
+
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
 
-import ttkbootstrap as ttk
+import ttkbootstrap as ttk  # type:ignore
 import yaml
 from ttkbootstrap.tooltip import ToolTip
 
@@ -18,6 +20,7 @@ from link_operations import LinkOperations
 from progressbar_dialog import ProgressDialog
 
 script_dir = Path(__file__).resolve().parent
+UI_STATE_FILE = script_dir / "ui_state.yaml"
 
 
 class MakeGui(ttk.Window):
@@ -29,7 +32,7 @@ class MakeGui(ttk.Window):
         primary_theme: str = self.themes["dark_theme"]
 
         super().__init__(themename=primary_theme)
-        self.title("Video Links Management")
+        self.title("YouTube Favorites")
         self.geometry("1000x600")
 
         # Async worker for downloads and validation
@@ -43,6 +46,17 @@ class MakeGui(ttk.Window):
 
         self.db = Database()
         self._pack_widgets()
+
+        # Restore saved UI state (expanded sections)
+        self._restore_ui_state()
+
+        # Ensure window-close (X button) saves state too
+        self.protocol("WM_DELETE_WINDOW", self.exit)
+
+        # Keyboard shortcuts
+        self.bind("<Delete>", lambda _e: self.link_operations.delete_link())
+        self.bind("<Control-n>", lambda _e: self.link_operations.add_links())
+        self.bind("<Control-f>", lambda _e: self.link_operations.filter_links())
 
         self._update_treeview()
 
@@ -139,8 +153,10 @@ class MakeGui(ttk.Window):
         """Creates and packs all the widgets."""
 
         # Frames
-        buttons_frame = CollapsingFrame(self)
-        buttons_frame.pack(side=tk.LEFT, fill=tk.Y)
+        sidebar_frame = ttk.Frame(self)
+        sidebar_frame.pack(side=tk.LEFT, fill=tk.Y)
+        self.buttons_frame = CollapsingFrame(sidebar_frame)
+        self.buttons_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         main_frame = FrameCreator()
         main_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
@@ -158,8 +174,8 @@ class MakeGui(ttk.Window):
         # Configure treeview to use the scrollbar
         self.treeview.configure(yscrollcommand=scrollbar.set)
 
-        crud_frame = ttk.Frame(buttons_frame, padding=10)
-        # -- Crud buttons
+        crud_frame = ttk.Frame(self.buttons_frame, padding=10)
+        # -- Video management buttons
         self.add_button = ButtonCreator(
             crud_frame,
             text="Add link",
@@ -169,7 +185,7 @@ class MakeGui(ttk.Window):
         self.add_button.pack(pady=10)
 
         ToolTip(
-            self.add_button, text="Add new link to the database", bootstyle="danger"
+            self.add_button, text="Add new link to the database", bootstyle="info"
         )
 
         self.modify_button = ButtonCreator(
@@ -180,7 +196,7 @@ class MakeGui(ttk.Window):
         )
         self.modify_button.pack(pady=10)
 
-        ToolTip(self.modify_button, text="Edit selected link", bootstyle="danger")
+        ToolTip(self.modify_button, text="Edit selected link", bootstyle="info")
 
         self.delete_button = ButtonCreator(
             crud_frame,
@@ -204,7 +220,7 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.filter_button,
             text="Apply filters",
-            bootstyle="danger",
+            bootstyle="info",
         )
 
         self.rate_button = ButtonCreator(
@@ -218,7 +234,7 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.rate_button,
             text="Apply rating to links",
-            bootstyle="danger",
+            bootstyle="info",
         )
 
         self.manage_categories_button = ButtonCreator(
@@ -232,7 +248,7 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.manage_categories_button,
             text="Add or delete link categories",
-            bootstyle="danger",
+            bootstyle="info",
         )
 
         self.refresh_button = ButtonCreator(
@@ -243,29 +259,57 @@ class MakeGui(ttk.Window):
         )
         self.refresh_button.pack(pady=10)
 
-        ToolTip(self.refresh_button, text="Reset filters", bootstyle="danger")
-        buttons_frame.add(child=crud_frame, title="CRUD")
+        ToolTip(self.refresh_button, text="Reset filters", bootstyle="info")
 
-        utilities_frame = ttk.Frame(buttons_frame, padding=10)
-        # -- Utilities buttons
         self.download_button = ButtonCreator(
-            utilities_frame,
+            crud_frame,
             text="Download link",
             width=12,
             command=self.link_operations.download_link,
-            bootstyle="info",
         )
         self.download_button.pack(pady=10)
 
         ToolTip(
             self.download_button,
-            text="Download the link",
-            bootstyle="danger",
+            text="Download the selected video",
+            bootstyle="info",
         )
 
+        self.check_links_button = ButtonCreator(
+            crud_frame,
+            text="Validate links",
+            width=12,
+            command=self.link_operations.check_link,
+        )
+        self.check_links_button.pack(pady=10)
+
+        ToolTip(
+            self.check_links_button,
+            text="Check for invalid links",
+            bootstyle="info",
+        )
+
+        self.watch_button = ButtonCreator(
+            crud_frame,
+            text="Watch video",
+            width=12,
+            command=self.link_operations.watch_link,
+        )
+        self.watch_button.pack(pady=10)
+
+        ToolTip(
+            self.watch_button,
+            text="Watch video in the browser",
+            bootstyle="info",
+        )
+        self.buttons_frame.add(child=crud_frame, title="Videos")
+
+        # -- Appearance section (theme controls)
+        appearance_frame = ttk.Frame(self.buttons_frame, padding=10)
+
         self.change_theme_button = ButtonCreator(
-            utilities_frame,
-            text="Get theme",
+            appearance_frame,
+            text="Themes...",
             width=12,
             command=lambda: ChooseThemes(self),
             bootstyle="info",
@@ -275,43 +319,13 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.change_theme_button,
             text="Change the appearance of the GUI",
-            bootstyle="danger",
-        )
-
-        self.check_links_button = ButtonCreator(
-            utilities_frame,
-            text="Validate links",
-            width=12,
-            command=self.link_operations.check_link,
             bootstyle="info",
-        )
-        self.check_links_button.pack(pady=10)
-
-        ToolTip(
-            self.check_links_button,
-            text="Check for invalid links",
-            bootstyle="danger",
-        )
-
-        self.watch_button = ButtonCreator(
-            utilities_frame,
-            text="Watch video",
-            width=12,
-            command=self.link_operations.watch_link,
-            bootstyle="info",
-        )
-        self.watch_button.pack(pady=10)
-
-        ToolTip(
-            self.watch_button,
-            text="Watch video in the browser",
-            bootstyle="danger",
         )
 
         self.swap_var = tk.IntVar()
         self.swap_theme_button = CheckButtonCreator(
-            master=utilities_frame,
-            text="Swap theme",
+            master=appearance_frame,
+            text="Dark mode",
             width=12,
             variable=self.swap_var,
             bootstyle="round-toggle" "info",
@@ -322,12 +336,12 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.swap_theme_button,
             text="Change theme",
-            bootstyle="danger",
+            bootstyle="primary",
         )
-        buttons_frame.add(child=utilities_frame,
-                          title="UTILITIES", bootstyle="info")
+        self.buttons_frame.add(child=appearance_frame, title="Appearance",
+                          bootstyle="info")
 
-        backup_frame = ttk.Frame(buttons_frame, padding=10)
+        backup_frame = ttk.Frame(self.buttons_frame, padding=10)
 
         self.backup_button = ButtonCreator(
             backup_frame,
@@ -341,7 +355,7 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.backup_button,
             text="Backup database",
-            bootstyle="danger",
+            bootstyle="warning",
         )
 
         self.restore_button = ButtonCreator(
@@ -356,21 +370,20 @@ class MakeGui(ttk.Window):
         ToolTip(
             self.restore_button,
             text="Restore database",
-            bootstyle="danger",
+            bootstyle="warning",
         )
-        buttons_frame.add(child=backup_frame, title="BACKUP",
+        self.buttons_frame.add(child=backup_frame, title="Database",
                           bootstyle="warning")
 
-        quit_frame = ttk.Frame(buttons_frame, padding=10)
-        ButtonCreator(
-            quit_frame,
+        # Exit button — always visible at bottom of sidebar, not inside a collapsing section
+        exit_btn = ButtonCreator(
+            sidebar_frame,
             text="Exit",
             width=12,
             command=self.exit,
             bootstyle="secondary",
-        ).pack(pady=10)
-        buttons_frame.add(child=quit_frame, title="QUIT",
-                          bootstyle="secondary")
+        )
+        exit_btn.pack(side=tk.BOTTOM, pady=10)
 
         # Update the data to display
         self.update_data()
@@ -500,8 +513,28 @@ class MakeGui(ttk.Window):
                 message="Wait for the active operation to finish!",
             )
         else:
+            self._save_ui_state()
             self.worker.shutdown()
             self.quit()
+
+    def _save_ui_state(self) -> None:
+        """Save expanded/collapsed sidebar sections to a YAML file."""
+        state = self.buttons_frame.get_expanded_state()
+        try:
+            with open(UI_STATE_FILE, "w") as f:
+                yaml.dump(state, f)
+        except OSError:
+            pass  # non-fatal — just skip persistence
+
+    def _restore_ui_state(self) -> None:
+        """Restore sidebar section expanded/collapsed state from YAML file."""
+        try:
+            if UI_STATE_FILE.exists():
+                with open(UI_STATE_FILE) as f:
+                    state = yaml.safe_load(f) or {}
+                self.buttons_frame.apply_expanded_state(state)
+        except (OSError, yaml.YAMLError):
+            pass  # non-fatal — use defaults
 
 
 class Database(ManageDB):

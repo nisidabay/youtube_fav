@@ -16,6 +16,7 @@ class CollapsingFrame(ttk.Frame):
         super().__init__(master, **kwargs)
         self.columnconfigure(0, weight=1)
         self.cumulative_rows = 0
+        self._sections: dict[str, ttk.Frame] = {}
 
         # widget images
         self.images = [
@@ -65,6 +66,7 @@ class CollapsingFrame(ttk.Frame):
         # assign toggle button to child so that it can be toggled
         child.btn = btn
         child.grid(row=self.cumulative_rows + 1, column=0, sticky="nsew")
+        self._sections[title] = child
 
         child.grid_remove()
         # increment the row assignment
@@ -85,6 +87,18 @@ class CollapsingFrame(ttk.Frame):
         else:
             child.grid()
             child.btn.configure(image=self.images[0])
+
+    def get_expanded_state(self) -> dict[str, bool]:
+        """Return {title: is_expanded} for all added sections."""
+        return {title: child.winfo_viewable() for title, child in self._sections.items()}
+
+    def apply_expanded_state(self, state: dict[str, bool]) -> None:
+        """Restore expanded/collapsed state for matching sections."""
+        for title, child in self._sections.items():
+            should_expand = state.get(title, False)
+            is_expanded = child.winfo_viewable()
+            if should_expand != is_expanded:
+                self._toggle_open_close(child)
 
 
 if __name__ == "__main__":
