@@ -166,10 +166,38 @@ class MakeGui(ttk.Window):
         """Creates and packs all the widgets."""
 
         # Frames
-        sidebar_frame = ttk.Frame(self)
+        sidebar_frame = ttk.Frame(self, width=180)
         sidebar_frame.pack(side=tk.LEFT, fill=tk.Y)
-        self.buttons_frame = CollapsingFrame(sidebar_frame)
-        self.buttons_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        sidebar_frame.pack_propagate(False)
+
+        # Scrollable canvas for the sidebar content
+        sidebar_canvas = tk.Canvas(sidebar_frame, highlightthickness=0, width=180)
+        sidebar_scrollbar = ttk.Scrollbar(
+            sidebar_frame, orient="vertical", command=sidebar_canvas.yview
+        )
+        sidebar_canvas.configure(yscrollcommand=sidebar_scrollbar.set)
+
+        self.buttons_frame = CollapsingFrame(sidebar_canvas)
+        canvas_window = sidebar_canvas.create_window(
+            (0, 0), window=self.buttons_frame, anchor="nw", width=180,
+        )
+
+        # Update scroll region when contents change
+        def _update_scroll_region(*_args):
+            sidebar_canvas.configure(scrollregion=sidebar_canvas.bbox("all"))
+        self.buttons_frame.bind("<Configure>", _update_scroll_region)
+
+        sidebar_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        sidebar_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # Wire mousewheel scrolling on the canvas (cross-platform)
+        def _on_mousewheel(event):
+            sidebar_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        sidebar_canvas.bind("<MouseWheel>", _on_mousewheel)
+        # Linux (Button-4/5) scroll
+        sidebar_canvas.bind("<Button-4>", lambda _e: sidebar_canvas.yview_scroll(-1, "units"))
+        sidebar_canvas.bind("<Button-5>", lambda _e: sidebar_canvas.yview_scroll(1, "units"))
+
         main_frame = FrameCreator()
         main_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
@@ -400,7 +428,7 @@ class MakeGui(ttk.Window):
             command=self.exit,
             bootstyle="secondary",
         )
-        exit_btn.pack(side=tk.BOTTOM, pady=10)
+        exit_btn.pack(side=tk.BOTTOM, pady=6)
 
         # Update the data to display
         self.update_data()
