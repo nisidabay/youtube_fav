@@ -47,6 +47,13 @@ class MakeGui(ttk.Window):
         self.db = Database()
         self._pack_widgets()
 
+        # Column sort state
+        self._sort_column: str | None = None
+        self._sort_reverse: bool = False
+        # Bind column heading clicks to sort
+        for col in ("video_id", "video_title", "video_link", "video_channel", "video_rating"):
+            self.treeview.heading(col, command=lambda c=col: self._on_heading_click(c))
+
         # Restore saved UI state (expanded sections)
         self._restore_ui_state()
 
@@ -413,6 +420,15 @@ class MakeGui(ttk.Window):
 
         self._update_treeview()
 
+    def _on_heading_click(self, column: str) -> None:
+        """Toggle sort by column: ascending → descending → ascending."""
+        if self._sort_column == column:
+            self._sort_reverse = not self._sort_reverse
+        else:
+            self._sort_column = column
+            self._sort_reverse = False
+        self._update_treeview()
+
     def _update_treeview(self) -> None:
         """update the treeview to display videos based on the queries."""
 
@@ -421,7 +437,29 @@ class MakeGui(ttk.Window):
             self.treeview.delete(child)
 
         if self.query_videos:
-            for video in self.query_videos:
+            videos = list(self.query_videos)
+            # Apply active sort if set
+            if self._sort_column is not None:
+                col_map = {
+                    "video_id": "video_id",
+                    "video_title": "title",
+                    "video_link": "link",
+                    "video_channel": "channel",
+                    "video_rating": "rating",
+                }
+                sort_key = col_map.get(self._sort_column, "title")
+                try:
+                    videos.sort(
+                        key=lambda v, k=sort_key: (v.get(k) or "").lower(),
+                        reverse=self._sort_reverse,
+                    )
+                except AttributeError:
+                    videos.sort(
+                        key=lambda v, k=sort_key: str(v.get(k) or ""),
+                        reverse=self._sort_reverse,
+                    )
+
+            for video in videos:
                 video_id: str = video["video_id"]
                 title: str = video["title"]
                 link: str = video["link"]
