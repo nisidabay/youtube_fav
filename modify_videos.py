@@ -2,84 +2,10 @@
 import tkinter as tk
 import ttkbootstrap as ttk  # type:ignore
 from tkinter import messagebox
-from tkinter.scrolledtext import ScrolledText
 from ttkbootstrap.tooltip import ToolTip  # type:ignore
-from manage_clipboard import ClipboardSupport
 from create_widgets import UI_FONT_SMALL
 from typing import Any
-
-
-class VideoInfo(tk.Toplevel):
-    """A dialog box for entering additional information for a video."""
-
-    def __init__(self) -> None:
-        """Initialize the VideoInfo dialog box."""
-        super().__init__()
-
-        self.title("Add Video")
-        self.attributes("-topmost", True)
-        self.geometry("550x350")
-        self.resizable(False, False)
-        self.additional_information = ""
-        self._create_widgets()
-
-        # -- Enable clipboard support on the widget
-        ClipboardSupport(self.video_info_text)
-
-    def _create_widgets(self) -> None:
-        """Create the widgets for the VideoInfo dialog."""
-        label_info = ttk.Label(self, text="Additional information for the video")
-        label_info.pack(pady=5)
-
-        # -- Create the frames
-        scrolled_text_frame = ttk.Frame(self, padding=(5, 5))
-        buttons_frame = ttk.Frame(self, padding=(5, 5))
-
-        # -- ScrolledText
-        self.video_info_text = ScrolledText(scrolled_text_frame)
-        self.video_info_text.pack()
-
-        # -- Buttons
-        add_button = ttk.Button(buttons_frame, text="Add", command=self._get_info)
-        add_button.pack(side=tk.LEFT, padx=5)
-
-        ToolTip(
-            add_button,
-            text="Save video information or resources",
-            bootstyle="danger",
-        )
-
-        close_button = ttk.Button(buttons_frame, text="Close", command=self._cancel)
-        close_button.pack(side=tk.LEFT, padx=5)
-
-        ToolTip(
-            close_button,
-            text="Close without saving video information or resources",
-            bootstyle="danger",
-        )
-
-        # -- Pack the frames
-        buttons_frame.pack(pady=10)
-        scrolled_text_frame.pack(padx=5, pady=5)
-
-    def _get_info(self) -> None:
-        """
-        Retrieve the additional information entered in the ScrolledText widget.
-
-        Returns:
-            The text entered in the ScrolledText widget.
-        """
-        self.additional_information = self.video_info_text.get("1.0", tk.END).strip()
-        if len(self.additional_information) > 0:
-            self.additional_information = self.video_info_text.get("1.0", tk.END)
-
-        # -- Close the VideoInfo dialog
-        self.destroy()
-
-    def _cancel(self) -> None:
-        """Close the dialog without storing the information."""
-        # -- Close the VideoInfo dialog
-        self.destroy()
+from video_info_dialog import VideoInfoDialog
 
 
 class ModifyVideos:
@@ -295,11 +221,11 @@ class ModifyVideos:
 
     def toggle_info_dialog(self) -> None:
         """Toggle the Additional info dialog."""
-        self.info_dialog = VideoInfo() if self.info_var.get() else None
-
         self.video_info = self.master.db.get_info_text(self.video_id)
-        if self.info_dialog and self.video_info:
-            self.info_dialog.video_info_text.insert(tk.END, self.video_info)
+        if self.info_var.get():
+            self.info_dialog = VideoInfoDialog(prefill_text=self.video_info or "")
+        else:
+            self.info_dialog = None
 
         self.info_var.set(False)
 
