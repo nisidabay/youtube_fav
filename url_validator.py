@@ -6,12 +6,24 @@ thread via the AsyncWorker result queue polled by make_gui.py.
 """
 
 import asyncio
+import logging
 import queue
 from typing import Any, Dict, List
 
 import aiohttp
 
 from async_worker import AsyncWorker  # type: ignore
+
+_logger = logging.getLogger(__name__)
+
+# Browser User-Agent to avoid being blocked/served differently by YouTube
+_BROWSER_UA = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+)
+
+# Max concurrent HTTP requests to avoid rate limiting (429 / connection resets)
+_MAX_CONCURRENT = 3
 
 
 class UrlValidator:
@@ -34,16 +46,18 @@ class UrlValidator:
         """
         try:
             async with session.get(url) as resp:
-                if resp.status != 200:
+                if not (200 <= resp.status < 300):
+                    _logger.warning("_try_site %s returned status %d", url, resp.status)
                     return False
                 text = await resp.text()
                 return UrlValidator.BROWSER_ERROR not in text
-        except Exception:
+        except Exception as exc:
+            _logger.warning("_try_site %s failed: %s", url, exc)
             return False
 
     @staticmethod
     async def _is_valid_url(session: aiohttp.ClientSession, url: str) -> bool:
-        """Check if a given URL is valid (HTTPS, returns 200).
+        """Check if a given URL is valid (HTTPS, returns 2xx).
 
         Args:
             session: An active aiohttp ClientSession.
@@ -57,8 +71,12 @@ class UrlValidator:
 
         try:
             async with session.get(url) as resp:
-                return resp.status == 200
-        except Exception:
+                valid = 200 <= resp.status < 300
+                if not valid:
+                    _logger.warning("_is_valid_url %s returned status %d", url, resp.status)
+                return valid
+        except Exception as exc:
+            _logger.warning("_is_valid_url %s failed: %s", url, exc)
             return False
 
     @staticmethod
@@ -80,7 +98,10 @@ class UrlValidator:
         item: str,
         url: str,
     ) -> Dict[str, Any]:
-        """Validate a single URL and return a result dict.
+        """Validate a single URL with ONE HTTP request and return a result dict.
+
+        Formerly made 2 GETs per YouTube URL (_is_valid_url + _try_site).
+        Now fetches once and checks both status and video availability.
 
         Args:
             session: Shared aiohttp ClientSession.
@@ -91,15 +112,27 @@ class UrlValidator:
             Result dict with type, item, and status.
         """
         try:
-            if not await UrlValidator._is_valid_url(session, url):
+            # Fast pre-checks that don't need HTTP
+            if url.startswith("http://") or url.startswith("www"):
                 return {"type": "validation", "item": item, "status": "unavailable"}
 
-            if "you" in url:
-                if not await UrlValidator._is_youtube_video_available(session, url):
+            async with session.get(url) as resp:
+                if not (200 <= resp.status < 300):
+                    _logger.warning(
+                        "Validation %s — %s returned status %d",
+                        item, url, resp.status,
+                    )
                     return {"type": "validation", "item": item, "status": "unavailable"}
 
-            return {"type": "validation", "item": item, "status": "valid"}
-        except Exception:
+                # YouTube-specific: check playability from the same response
+                if "you" in url:
+                    text = await resp.text()
+                    if UrlValidator.BROWSER_ERROR in text:
+                        return {"type": "validation", "item": item, "status": "unavailable"}
+
+                return {"type": "validation", "item": item, "status": "valid"}
+        except Exception as exc:
+            _logger.warning("Validation %s — %s failed: %s", item, url, exc)
             return {"type": "validation", "item": item, "status": "unavailable"}
 
     @staticmethod
@@ -107,23 +140,34 @@ class UrlValidator:
         items_with_urls: List[tuple],
         result_queue: queue.Queue,
     ) -> None:
-        """Coroutine that validates all URLs concurrently and streams results.
+        """Coroutine that validates all URLs with limited concurrency.
+
+        Uses a semaphore to cap concurrent HTTP requests, preventing
+        rate limiting (429) and connection resets when validating many URLs.
 
         Args:
             items_with_urls: List of (item_id, url) tuples.
             result_queue: The worker's result queue for streaming results.
         """
         timeout = aiohttp.ClientTimeout(total=10)
+        headers = {"User-Agent": _BROWSER_UA}
         broken_count = 0
-        async with aiohttp.ClientSession(timeout=timeout) as session:
+        sem = asyncio.Semaphore(_MAX_CONCURRENT)
+
+        async def _validate_with_sem(item: str, url: str, session: aiohttp.ClientSession) -> Dict[str, Any]:
+            async with sem:
+                return await UrlValidator._validate_one(session, item, url)
+
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             coros = [
-                UrlValidator._validate_one(session, item, url)
+                _validate_with_sem(item, url, session)
                 for item, url in items_with_urls
             ]
             for coro in asyncio.as_completed(coros):
                 try:
                     result = await coro
-                except Exception:
+                except Exception as exc:
+                    _logger.warning("_validate_all_coro coroutine crashed: %s", exc)
                     result = {"type": "validation", "item": "unknown", "status": "unavailable"}
                 result_queue.put_nowait(result)
                 if result.get("status") == "unavailable":

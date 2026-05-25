@@ -89,19 +89,40 @@ class TestUrlValidatorAsync:
 
     @pytest.mark.asyncio
     async def test_validate_one_valid_youtube(self):
-        """A valid YouTube URL should return status='valid'."""
+        """A valid YouTube URL should return status='valid' (single GET)."""
         session = MagicMock()
-        # First call: _is_valid_url returns 200
         session.get.return_value = self._make_mock_response(
             200, '{"playabilityStatus":{"status":"OK"}}'
         )
 
         result = await UrlValidator._validate_one(session, "I001", "https://www.youtube.com/watch?v=abc")
         assert result == {"type": "validation", "item": "I001", "status": "valid"}
+        # Single GET: no double-fetch
+        assert session.get.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_validate_one_youtube_unavailable(self):
+        """YouTube URL with BROWSER_ERROR in response should return 'unavailable'."""
+        session = MagicMock()
+        session.get.return_value = self._make_mock_response(
+            200, f'body {{"playabilityStatus":{UrlValidator.BROWSER_ERROR}}} tail'
+        )
+
+        result = await UrlValidator._validate_one(session, "I001", "https://www.youtube.com/watch?v=gone")
+        assert result == {"type": "validation", "item": "I001", "status": "unavailable"}
+
+    @pytest.mark.asyncio
+    async def test_validate_one_non_youtube_valid(self):
+        """A non-YouTube 2xx URL should return 'valid' (no playability check)."""
+        session = MagicMock()
+        session.get.return_value = self._make_mock_response(200)
+
+        result = await UrlValidator._validate_one(session, "I003", "https://example.com/page")
+        assert result == {"type": "validation", "item": "I003", "status": "valid"}
 
     @pytest.mark.asyncio
     async def test_validate_one_invalid_url(self):
-        """An invalid URL (non-200) should return 'unavailable'."""
+        """A non-2xx URL should return 'unavailable'."""
         session = MagicMock()
         session.get.return_value = self._make_mock_response(404)
 
@@ -110,7 +131,10 @@ class TestUrlValidatorAsync:
 
     @pytest.mark.asyncio
     async def test_validate_all_coro_streams_results(self):
-        """_validate_all_coro should stream individual results + done marker."""
+        """_validate_all_coro should stream individual results + done marker.
+        
+        Also verifies: only one get() call per URL (no double-fetch).
+        """
         result_q = queue.Queue()
 
         items_with_urls = [
@@ -118,7 +142,10 @@ class TestUrlValidatorAsync:
             ("I002", "https://example.com/broken"),
         ]
 
+        call_counts = {}
+
         async def mock_validate_one(session, item, url):
+            call_counts[url] = call_counts.get(url, 0) + 1
             if "good" in url:
                 return {"type": "validation", "item": item, "status": "valid"}
             return {"type": "validation", "item": item, "status": "unavailable"}
@@ -135,3 +162,7 @@ class TestUrlValidatorAsync:
         done = [r for r in results if r["type"] == "validation_done"]
         assert len(done) == 1
         assert done[0]["broken_count"] == 1
+
+        # Each URL validated exactly once (no double-fetch)
+        assert call_counts["https://www.youtube.com/watch?v=good"] == 1
+        assert call_counts["https://example.com/broken"] == 1
