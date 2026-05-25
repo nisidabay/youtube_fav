@@ -44,6 +44,12 @@ class MakeGui(ttk.Window):
         self._validation_progress: ProgressDialog | None = None
         self._download_progress: ProgressDialog | None = None
 
+        # Filter state for status bar
+        self._filter_query: str = "all"
+        self._filter_arg: str = ""
+        # Cached total count (no filter) for "X of Y" display
+        self._total_count: int = 0
+
         self.db = Database()
         self._pack_widgets()
 
@@ -180,6 +186,10 @@ class MakeGui(ttk.Window):
 
         # Configure treeview to use the scrollbar
         self.treeview.configure(yscrollcommand=scrollbar.set)
+
+        # Status bar at the bottom
+        self._status_label = ttk.Label(self, text="", font=UI_FONT_SMALL, padding=(8, 3))
+        self._status_label.pack(side=tk.BOTTOM, fill=tk.X)
 
         crud_frame = ttk.Frame(self.buttons_frame, padding=10)
         # -- Video management buttons
@@ -407,6 +417,9 @@ class MakeGui(ttk.Window):
             None
         """
 
+        self._filter_query = query
+        self._filter_arg = query_arg
+
         if query == "all":
             self.query_videos = self.db.get_videos()
         elif query == "category":
@@ -417,6 +430,10 @@ class MakeGui(ttk.Window):
             self.query_videos = self.db.filter_videos_by_rating(query_arg)
         elif query == "subcategory":
             self.query_videos = self.db.filter_videos_by_subcategory(query_arg)
+
+        # Cache total count on initial/all loads
+        if query == "all":
+            self._total_count = len(self.query_videos or [])
 
         self._update_treeview()
 
@@ -475,6 +492,27 @@ class MakeGui(ttk.Window):
             )
 
         self.color_link_with_info()
+        self._update_status_label()
+
+    def _update_status_label(self) -> None:
+        """Update the status bar with video count and filter state."""
+        count = len(self.treeview.get_children())
+        if self._filter_query == "all":
+            self._status_label.configure(
+                text=f"  {count} video{'s' if count != 1 else ''}"
+            )
+        else:
+            total = self._total_count
+            desc_map = {
+                "category": f"category: {self._filter_arg}",
+                "channel": f"channel: {self._filter_arg}",
+                "rating": f"rating: {self._filter_arg}",
+                "subcategory": f"subcategory: {self._filter_arg}",
+            }
+            desc = desc_map.get(self._filter_query, self._filter_query)
+            self._status_label.configure(
+                text=f"  {count} of {total} video{'s' if total != 1 else ''}  —  filtered by {desc}"
+            )
 
     def color_link_with_info(self) -> None:
         """Color the links that have additional information."""
