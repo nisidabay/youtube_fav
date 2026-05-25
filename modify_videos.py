@@ -295,7 +295,7 @@ class ModifyVideos:
 
     def toggle_info_dialog(self) -> None:
         """Toggle the Additional info dialog."""
-        self.info_dialog = VideoInfo() if self.info_var.get() == True else False
+        self.info_dialog = VideoInfo() if self.info_var.get() else False
 
         self.video_info = self.master.db.get_info_text(self.video_id)
         if self.info_dialog and self.video_info:

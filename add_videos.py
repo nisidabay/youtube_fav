@@ -70,8 +70,7 @@ class VideoInfo(tk.Toplevel):
         additional_information = self.video_info_text.get(
             "1.0", tk.END).strip()
         if len(additional_information) > 0:
-            self.additional_information = self.video_info_text.get(
-                "1.0", tk.END)
+            self.additional_information = additional_information
 
         # -- Close the VideoInfo dialog
         self.destroy()

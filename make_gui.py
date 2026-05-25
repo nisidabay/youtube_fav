@@ -225,7 +225,7 @@ class MakeGui(ttk.Window):
 
         self.rate_button = ButtonCreator(
             crud_frame,
-            text="Rate links",
+            text="Rate video",
             width=12,
             command=self.link_operations.rate_selected_video,
         )
