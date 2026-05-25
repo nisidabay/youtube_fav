@@ -51,11 +51,13 @@ class MakeGui(ttk.Window):
         self._total_count: int = 0
 
         self.db = Database()
-        self._pack_widgets()
 
-        # Column sort state
+        # Column sort state (must be before _pack_widgets — init tree update needs it)
         self._sort_column: str | None = None
         self._sort_reverse: bool = False
+
+        self._pack_widgets()
+
         # Bind column heading clicks to sort
         for col in ("video_id", "video_title", "video_link", "video_channel", "video_rating"):
             self.treeview.heading(col, command=lambda c=col: self._on_heading_click(c))
@@ -170,15 +172,18 @@ class MakeGui(ttk.Window):
         sidebar_frame.pack(side=tk.LEFT, fill=tk.Y)
         sidebar_frame.pack_propagate(False)
 
-        # Scrollable canvas for the sidebar content
-        sidebar_canvas = tk.Canvas(sidebar_frame, highlightthickness=0, width=180)
+        # Scrollable canvas area (top part of sidebar)
+        sidebar_top = ttk.Frame(sidebar_frame)
+        sidebar_top.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+        sidebar_canvas = tk.Canvas(sidebar_top, highlightthickness=0, width=180)
         sidebar_scrollbar = ttk.Scrollbar(
-            sidebar_frame, orient="vertical", command=sidebar_canvas.yview
+            sidebar_top, orient="vertical", command=sidebar_canvas.yview
         )
         sidebar_canvas.configure(yscrollcommand=sidebar_scrollbar.set)
 
         self.buttons_frame = CollapsingFrame(sidebar_canvas)
-        canvas_window = sidebar_canvas.create_window(
+        sidebar_canvas.create_window(
             (0, 0), window=self.buttons_frame, anchor="nw", width=180,
         )
 
@@ -197,6 +202,16 @@ class MakeGui(ttk.Window):
         # Linux (Button-4/5) scroll
         sidebar_canvas.bind("<Button-4>", lambda _e: sidebar_canvas.yview_scroll(-1, "units"))
         sidebar_canvas.bind("<Button-5>", lambda _e: sidebar_canvas.yview_scroll(1, "units"))
+
+        # Exit button — always visible at bottom of sidebar
+        exit_btn = ButtonCreator(
+            sidebar_frame,
+            text="Exit",
+            width=12,
+            command=self.exit,
+            bootstyle="secondary",
+        )
+        exit_btn.pack(side=tk.BOTTOM, pady=6)
 
         main_frame = FrameCreator()
         main_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
@@ -419,16 +434,6 @@ class MakeGui(ttk.Window):
         )
         self.buttons_frame.add(child=backup_frame, title="Database",
                           bootstyle="warning")
-
-        # Exit button — always visible at bottom of sidebar, not inside a collapsing section
-        exit_btn = ButtonCreator(
-            sidebar_frame,
-            text="Exit",
-            width=12,
-            command=self.exit,
-            bootstyle="secondary",
-        )
-        exit_btn.pack(side=tk.BOTTOM, pady=6)
 
         # Update the data to display
         self.update_data()

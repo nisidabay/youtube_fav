@@ -4,6 +4,7 @@ import ttkbootstrap as ttk  # type:ignore
 from tkinter import messagebox
 from ttkbootstrap.tooltip import ToolTip  # type:ignore
 from create_widgets import UI_FONT_SMALL
+from manage_clipboard import ClipboardSupport
 from typing import Any
 from video_info_dialog import VideoInfoDialog
 
@@ -220,14 +221,14 @@ class ModifyVideos:
         self.master.wait_window(self.modifyvideos_dialog)
 
     def toggle_info_dialog(self) -> None:
-        """Toggle the Additional info dialog."""
-        self.video_info = self.master.db.get_info_text(self.video_id)
+        """Toggle the Additional info dialog — open on check, close on uncheck."""
         if self.info_var.get():
+            self.video_info = self.master.db.get_info_text(self.video_id)
             self.info_dialog = VideoInfoDialog(prefill_text=self.video_info or "")
         else:
+            if self.info_dialog is not None and self.info_dialog.winfo_exists():
+                self.info_dialog.destroy()
             self.info_dialog = None
-
-        self.info_var.set(False)
 
     def _update_subcategory_listbox(self, *args: object) -> None:
         """Populate the subcategory listbox based on the selected category."""
