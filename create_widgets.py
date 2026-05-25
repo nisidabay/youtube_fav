@@ -90,7 +90,7 @@ class TreeViewSetup(ttk.Treeview):
         )
         self._ctx_menu.add_separator()
         self._ctx_menu.add_command(
-            label="Rate links", command=self.parent.link_operations.rate_selected_video
+            label="Rate video", command=self.parent.link_operations.rate_selected_video
         )
         self._ctx_menu.add_command(
             label="Filter links", command=self.parent.link_operations.filter_links
@@ -104,8 +104,12 @@ class TreeViewSetup(ttk.Treeview):
         )
 
     def show_popup_menu(self, event) -> None:
-        """Show the context menu immediately (no delay)."""
+        """Show the context menu, disabling selection-dependent items when nothing is selected."""
         self._build_context_menu()
+        has_selection = bool(self.selection())
+        state = "normal" if has_selection else "disabled"
+        for label in ("Edit link", "Delete link", "Watch video", "Download link", "Rate video"):
+            self._ctx_menu.entryconfigure(label, state=state)
         self._ctx_menu.tk_popup(event.x_root, event.y_root)
 
     def _on_double_click(self, event) -> None:
