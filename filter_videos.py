@@ -6,7 +6,6 @@ from ttkbootstrap.tooltip import ToolTip
 
 
 class FilterVideos:
-
     """A dialog box allowing users to filter videos by category, channel, rating, or subcategory"""
 
     def __init__(self, master) -> None:
@@ -25,7 +24,7 @@ class FilterVideos:
         self.filter_dialog = tk.Toplevel(self.master)
         self.filter_dialog.attributes("-topmost", True)
         self.filter_dialog.title("Filter Dialog")
-        self.filter_dialog.geometry(self.master.center_window(305, 300))
+        self.filter_dialog.geometry(self.master.center_window(330, 300))
         self.filter_dialog.resizable(False, False)
         self.filter_dialog.columnconfigure((0, 1, 2, 3), weight=1)
 
@@ -39,9 +38,12 @@ class FilterVideos:
         ratings = ["*", "**", "***", "****", "*****"]
 
         # -- tk variables. Store the values from the database
-        self.category_var = tk.StringVar(value=categories[0] if categories else "")
+        self.category_var = tk.StringVar(
+            value=categories[0] if categories else "")
         self.channel_var = tk.StringVar(value=channels[0] if channels else "")
-        self.subcategory_var = tk.StringVar(value=subcategories[0] if subcategories else "")
+        self.subcategory_var = tk.StringVar(
+            value=subcategories[0] if subcategories else ""
+        )
 
         # -- Store the values from the list
         self.ratings_var = tk.StringVar(value=ratings[0])
@@ -155,7 +157,9 @@ class FilterVideos:
         self.btn_select = ttk.Button(
             self.filter_dialog, text="Select", command=self.selection
         )
-        self.btn_select.grid(row=4, column=0, columnspan=1, padx=5, pady=15)
+        self.btn_select.grid(
+            row=4, column=0, columnspan=1, padx=5, pady=15, sticky=tk.W
+        )
         ToolTip(
             self.btn_select,
             text="Apply selected filter",
