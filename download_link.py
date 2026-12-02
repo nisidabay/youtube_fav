@@ -61,18 +61,18 @@ class DownloadLink:
             if returncode == 0:
                 result_queue.put_nowait({
                     "type": "download_done",
-                    "message": "Video link downloaded in ~/Downloads/youtube_videos!",
+                    "message": "Video downloaded in ~/Downloads/youtube_videos!",
                 })
             else:
                 result_queue.put_nowait({
                     "type": "download_error",
-                    "message": "Failed to download link",
+                    "message": "Failed to download video",
                 })
 
         except Exception:
             result_queue.put_nowait({
                 "type": "download_error",
-                "message": "Failed to download link",
+                "message": "Failed to download video",
             })
         finally:
             _chdir(original_dir)

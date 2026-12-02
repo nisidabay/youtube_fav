@@ -28,7 +28,9 @@ class TestUrlValidatorAsync:
         session = MagicMock()
         session.get.return_value = self._make_mock_response(200)
 
-        result = await UrlValidator._is_valid_url(session, "https://www.youtube.com/watch")
+        result = await UrlValidator._is_valid_url(
+            session, "https://www.youtube.com/watch"
+        )
         assert result is True
 
     @pytest.mark.asyncio
@@ -73,7 +75,9 @@ class TestUrlValidatorAsync:
             200, '{"playabilityStatus":{"status":"OK"}}'
         )
 
-        result = await UrlValidator._try_site(session, "https://youtube.com/watch?v=abc")
+        result = await UrlValidator._try_site(
+            session, "https://youtube.com/watch?v=abc"
+        )
         assert result is True
 
     @pytest.mark.asyncio
@@ -81,10 +85,12 @@ class TestUrlValidatorAsync:
         """Video with BROWSER_ERROR in response should fail."""
         session = MagicMock()
         session.get.return_value = self._make_mock_response(
-            200, f'{{"playabilityStatus":{UrlValidator.BROWSER_ERROR}}}'
+            200, f'{{"playabilityStatus":{UrlValidator.BROWSER_ERROR_PATTERN}}}'
         )
 
-        result = await UrlValidator._try_site(session, "https://youtube.com/watch?v=xyz")
+        result = await UrlValidator._try_site(
+            session, "https://youtube.com/watch?v=xyz"
+        )
         assert result is False
 
     @pytest.mark.asyncio
@@ -95,7 +101,9 @@ class TestUrlValidatorAsync:
             200, '{"playabilityStatus":{"status":"OK"}}'
         )
 
-        result = await UrlValidator._validate_one(session, "I001", "https://www.youtube.com/watch?v=abc")
+        result = await UrlValidator._validate_one(
+            session, "I001", "https://www.youtube.com/watch?v=abc"
+        )
         assert result == {"type": "validation", "item": "I001", "status": "valid"}
         # Single GET: no double-fetch
         assert session.get.call_count == 1
@@ -105,10 +113,13 @@ class TestUrlValidatorAsync:
         """YouTube URL with BROWSER_ERROR in response should return 'unavailable'."""
         session = MagicMock()
         session.get.return_value = self._make_mock_response(
-            200, f'body {{"playabilityStatus":{UrlValidator.BROWSER_ERROR}}} tail'
+            200,
+            f'body {{"playabilityStatus":{UrlValidator.BROWSER_ERROR_PATTERN}}} tail',
         )
 
-        result = await UrlValidator._validate_one(session, "I001", "https://www.youtube.com/watch?v=gone")
+        result = await UrlValidator._validate_one(
+            session, "I001", "https://www.youtube.com/watch?v=gone"
+        )
         assert result == {"type": "validation", "item": "I001", "status": "unavailable"}
 
     @pytest.mark.asyncio
@@ -117,7 +128,9 @@ class TestUrlValidatorAsync:
         session = MagicMock()
         session.get.return_value = self._make_mock_response(200)
 
-        result = await UrlValidator._validate_one(session, "I003", "https://example.com/page")
+        result = await UrlValidator._validate_one(
+            session, "I003", "https://example.com/page"
+        )
         assert result == {"type": "validation", "item": "I003", "status": "valid"}
 
     @pytest.mark.asyncio
@@ -126,13 +139,15 @@ class TestUrlValidatorAsync:
         session = MagicMock()
         session.get.return_value = self._make_mock_response(404)
 
-        result = await UrlValidator._validate_one(session, "I002", "https://example.com/broken")
+        result = await UrlValidator._validate_one(
+            session, "I002", "https://example.com/broken"
+        )
         assert result == {"type": "validation", "item": "I002", "status": "unavailable"}
 
     @pytest.mark.asyncio
     async def test_validate_all_coro_streams_results(self):
         """_validate_all_coro should stream individual results + done marker.
-        
+
         Also verifies: only one get() call per URL (no double-fetch).
         """
         result_q = queue.Queue()

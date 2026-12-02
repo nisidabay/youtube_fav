@@ -3,39 +3,33 @@ import shutil
 from pathlib import Path
 from tkinter import messagebox
 
-
-"""Import the database"""
-db_file = "videos.db"
-# Get the script directory
+DB_FILE = "videos.db"
 script_dir = Path(__file__).resolve().parent
-
-# backup directory path
 backup_dir = script_dir / "backup"
 
 
-def _chdir_backup_dir() -> None:
-    """Change dir to backup directory"""
+class Backup:
+    """Backup and restore database with confirmation dialogs."""
 
-    # Change dir to backup directory
-    os.chdir(backup_dir)
+    @staticmethod
+    def backup() -> None:
+        """Backup the database after user confirmation."""
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will backup the database.\n\nContinue?",
+        )
+        if confirmation == "yes":
+            create_backup()
 
-
-def restore_backup() -> None:
-    """Move the database to the script directory"""
-
-    _chdir_backup_dir()
-
-    if os.path.exists(script_dir / db_file):
-        os.remove(script_dir / db_file)
-
-    shutil.copy2(db_file, script_dir / db_file)
-    messagebox.showinfo(
-        title="Database imported",
-        message="Database restore successfully!\n\nReopen the application to load the database",
-    )
-
-
-"""Export the database"""
+    @staticmethod
+    def restore() -> None:
+        """Restore the database after user confirmation."""
+        confirmation = messagebox.askquestion(
+            "Confirmation",
+            message="This will restore the database.\n\nContinue?",
+        )
+        if confirmation == "yes":
+            restore_backup()
 
 
 def create_backup() -> None:
@@ -46,8 +40,8 @@ def create_backup() -> None:
     backup_dir.mkdir(exist_ok=True)
 
     # Copy videos.db to the backup directory
-    source_db = script_dir / db_file
-    destination_db = backup_dir / f"{db_file}"
+    source_db = script_dir / DB_FILE
+    destination_db = backup_dir / DB_FILE
     shutil.copy2(source_db, destination_db)
 
     messagebox.showinfo(

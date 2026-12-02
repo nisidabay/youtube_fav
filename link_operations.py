@@ -18,7 +18,7 @@ class LinkOperations:
     def __init__(self, master) -> None:
         self.master = master
 
-    def watch_link(self) -> None:
+    def watch_video(self) -> None:
         """Show video in the webbrowser
 
         returns:
@@ -35,15 +35,18 @@ class LinkOperations:
 
         confirmation = messagebox.askquestion(
             "Confirmation",
-            message="This will preview the link in the browser.\n\nContinue?",
+            message="This will preview the video in the browser.\n\nContinue?",
         )
 
-        if confirmation == "yes":
-            vp = VideoPlayer()
-            try:
-                vp.watch_browser(link)
-            except Exception:
-                messagebox.showerror("Error", "Failed to preview link!")
+        if confirmation != "yes":
+            return
+
+        VideoPlayer.watch_browser(link)
+
+    def browse_youtube(self) -> None:
+        """Open YouTube homepage in the browser."""
+
+        VideoPlayer().watch_browser("https://www.youtube.com")
 
     def get_link(self, selected_item: tuple) -> str:
         """
@@ -55,25 +58,26 @@ class LinkOperations:
         returns:
             str: the link of the selected video.
         """
-        video_id = self.master.treeview.item(selected_item, "values")[0]
+        # selected_item[0] is the item ID, which is the video_id
+        video_id = selected_item[0]
         video_data = self.master.db.get_videos(video_id)
 
         return video_data[0]["link"]
 
-    def download_link(self) -> None:
-        """Download link via async worker."""
+    def download_video(self) -> None:
+        """Download video via async worker."""
 
         if selected_item := self.master.treeview.selection():
             link = self.get_link(selected_item)
         else:
             messagebox.showwarning(
-                title="No link selected", message="Please select a link to download!"
+                title="No video selected", message="Please select a video to download!"
             )
             return
 
         confirmation = messagebox.askquestion(
             "Confirmation",
-            message="This will download the link.\n\nContinue?",
+            message="This will download the video.\n\nContinue?",
         )
 
         if confirmation == "yes":
@@ -88,12 +92,12 @@ class LinkOperations:
             # Start polling timer
             self._start_polling()
 
-    def add_links(self) -> None:
+    def add_videos(self) -> None:
         """Show a dialog box to insert videos."""
 
         AddVideos(self.master)
 
-    def delete_link(self) -> None:
+    def delete_video(self) -> None:
         """
         Delete the selected videos from the database
 
@@ -102,49 +106,38 @@ class LinkOperations:
         """
 
         selected_videos = self.master.treeview.selection()
-        num_links_to_delete = len(selected_videos)
+        num_videos_to_delete = len(selected_videos)
 
-        if num_links_to_delete < 1:
+        if num_videos_to_delete < 1:
             messagebox.showwarning(
-                title="No link selected",
-                message="Please select the range of links to delete.",
+                title="No video selected",
+                message="Please select the videos to delete.",
             )
             return
 
-        _links = "links" if num_links_to_delete > 1 else "link"
+        _videos = "videos" if num_videos_to_delete > 1 else "video"
 
         if not messagebox.askyesno(
-            title="Delete link?",
-            message=f"Do you want to delete {num_links_to_delete} {_links}?",
+            title="Delete video?",
+            message=f"Do you want to delete {num_videos_to_delete} {_videos}?",
         ):
             return
 
-        # Store the video_id
-        videos_to_delete = [
-            self.master.treeview.item(video)["values"][0] for video in selected_videos
-        ]
+        # selected_videos are the item IDs (video_ids) directly
+        videos_to_delete = list(selected_videos)
 
-        # -- Delete the video and related information from the database
+        # -- Delete the video (cascades to video_subcategories)
         for video_id in videos_to_delete:
-            # --Delete a video from both 'video_categories_table' and 'videos_table'.
             self.master.db.delete_video(video_id)
-            if info_id := self.master.db.get_info_id(video_id):
-                # --Delete a video from both 'info_table' and 'video_info_table'.
-                self.master.db.delete_info(info_id)
-                self.master.db.delete_video_info(video_id)
-
-            # --Delete a video from both 'rating_table' and 'video_rating_table'.
-            if rating_id := self.master.db.get_rating_id_for_video(video_id):
-                self.master.db.delete_rating_for_video(video_id, rating_id)
 
         # -- Video deleted
         messagebox.showinfo(
-            title=f"{_links.capitalize()} deleted.",
-            message=f"{num_links_to_delete} {_links} deleted!",
+            title=f"{_videos.capitalize()} deleted.",
+            message=f"{num_videos_to_delete} {_videos} deleted!",
         )
         self.master.update_data()
 
-    def edit_selected_link(self) -> None:
+    def edit_selected_video(self) -> None:
         """
         Modify the selected video in the treeview.
 
@@ -154,16 +147,16 @@ class LinkOperations:
 
         if selected_item := self.master.treeview.selection():
             # -- retrieve the video data
-            video_id = self.master.treeview.item(selected_item, "values")[0]
+            video_id = selected_item[0]  # item ID is the video_id
             video_data = self.master.db.get_videos(video_id)
-            self._edit_link(video_data)
+            self._edit_video(video_data)
         else:
             messagebox.showwarning(
-                title="No link selected", message="Please select a link to modify!"
+                title="No video selected", message="Please select a video to modify!"
             )
             return
 
-    def _edit_link(self, video_data: list) -> None:
+    def _edit_video(self, video_data: list) -> None:
         """
         Create a simple dialog box to prompt the user to modify an existing video.
 
@@ -185,13 +178,13 @@ class LinkOperations:
 
         if selected_item := self.master.treeview.selection():
             if len(selected_item) == 1:
-                # -- retrieve the video data
-                video_id = self.master.treeview.item(selected_item, "values")[0]
+                # selected_item[0] is the video_id (item iid)
+                video_id = selected_item[0]
                 video_data = self.master.db.get_videos(video_id)
                 self._rate_video(video_data)
             else:
                 messagebox.showwarning(
-                    title="Select one link", message="Please select one link to rate!"
+                    title="Select one video", message="Please select one video to rate!"
                 )
                 return
         else:
@@ -213,8 +206,13 @@ class LinkOperations:
         """
         RateVideo(self.master, video_data)
 
-    def check_link(self) -> None:
-        """Ask before checking the video_links"""
+    def filter_videos(self) -> None:
+        """Filter videos on category or channel."""
+
+        FilterVideos(self.master)
+
+    def check_videos(self) -> None:
+        """Ask before checking the videos."""
 
         confirmation = messagebox.askquestion(
             "Confirmation",
@@ -223,10 +221,10 @@ class LinkOperations:
 
         if confirmation == "yes":
             self.master.treeview.setup_tags()
-            self.validate_links()
+            self.validate_videos()
 
-    def validate_links(self) -> None:
-        """Check the links via async worker."""
+    def validate_videos(self) -> None:
+        """Check the videos via async worker."""
 
         # The database contains records
         if self.master.query_videos:
@@ -234,15 +232,17 @@ class LinkOperations:
             self.master._validation_progress = ProgressDialog(
                 mode="indeterminate",
                 title="Validating",
-                label_text="Validating links. Please wait...",
+                label_text="Validating videos. Please wait...",
             )
             # Submit to async worker
-            UrlValidator.check_video_availability(self.master.treeview, self.master.worker)
+            UrlValidator.check_video_availability(
+                self.master.treeview, self.master.worker
+            )
             # Start polling timer
             self._start_polling()
         else:
             messagebox.showwarning(
-                title="No link found", message="The database has no links!"
+                title="No video found", message="The database has no videos!"
             )
 
         return None
@@ -250,12 +250,11 @@ class LinkOperations:
     def _start_polling(self) -> None:
         """Start the async task polling timer if not already running."""
         if self.master._poll_timer_id is None:
-            self.master._poll_timer_id = self.master.after(100, self.master._poll_async_tasks)
+            self.master._poll_timer_id = self.master.after(
+                100, self.master._poll_async_tasks
+            )
 
-    def filter_links(self) -> None:
-        """Filter videos on category or channel."""
 
-        FilterVideos(self.master)
 
     def modify_categories(self) -> None:
         """Add or delete categories."""

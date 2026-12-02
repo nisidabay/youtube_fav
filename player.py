@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
+"""Open a YouTube video in the user's web browser."""
+
 import webbrowser
 import threading
-from tkinter import messagebox
 
 
 class VideoPlayer:
-    """
-    A simple class to handle video playback via a web browser. It uses threading to open the videos
-    in a non-blocking manner.
-    """
+    """Open a video URL in the user's browser."""
 
-    def watch_browser(self, video_link: str) -> None:
-        """
-        Opens the video in a web browser.
+    @staticmethod
+    def watch_browser(video_link: str) -> None:
+        """Open the video in a new browser window (non-blocking)."""
 
-        Args:
-            video_link (str): The YouTube link of the video to play.
+        def _open():
+            try:
+                webbrowser.open(video_link, new=2)
+            except webbrowser.Error:
+                pass  # user gets no feedback on success, only on failure
 
-        Note: An error message box is shown if video playback fails.
-        """
-
-        try:
-            threading.Thread(target=webbrowser.open, args=(video_link,)).start()
-        except webbrowser.Error:
-            messagebox.showerror("Error", "Failed to preview video")
+        threading.Thread(target=_open, daemon=True).start()

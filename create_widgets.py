@@ -46,7 +46,6 @@ class TreeViewSetup(ttk.Treeview):
         super().__init__(
             main_frame,
             columns=(
-                "video_id",
                 "video_title",
                 "video_link",
                 "video_channel",
@@ -70,30 +69,30 @@ class TreeViewSetup(ttk.Treeview):
             return
         self._ctx_menu = tk.Menu(self, tearoff=0)
         self._ctx_menu.add_command(
-            label="Add link", command=self.parent.link_operations.add_links
+            label="Add video", command=self.parent.link_operations.add_videos
         )
         self._ctx_menu.add_command(
-            label="Edit link", command=self.parent.link_operations.edit_selected_link
+            label="Edit video", command=self.parent.link_operations.edit_selected_video
         )
         self._ctx_menu.add_command(
-            label="Delete link", command=self.parent.link_operations.delete_link
+            label="Delete video", command=self.parent.link_operations.delete_video
         )
         self._ctx_menu.add_separator()
         self._ctx_menu.add_command(
-            label="Watch video", command=self.parent.link_operations.watch_link
+            label="Watch video", command=self.parent.link_operations.watch_video
         )
         self._ctx_menu.add_command(
-            label="Download link", command=self.parent.link_operations.download_link
+            label="Download video", command=self.parent.link_operations.download_video
         )
         self._ctx_menu.add_command(
-            label="Validate links", command=self.parent.link_operations.check_link
+            label="Validate videos", command=self.parent.link_operations.check_videos
         )
         self._ctx_menu.add_separator()
         self._ctx_menu.add_command(
             label="Rate video", command=self.parent.link_operations.rate_selected_video
         )
         self._ctx_menu.add_command(
-            label="Filter links", command=self.parent.link_operations.filter_links
+            label="Filter videos", command=self.parent.link_operations.filter_videos
         )
         self._ctx_menu.add_command(
             label="Categories", command=self.parent.link_operations.modify_categories
@@ -108,20 +107,19 @@ class TreeViewSetup(ttk.Treeview):
         self._build_context_menu()
         has_selection = bool(self.selection())
         state = "normal" if has_selection else "disabled"
-        for label in ("Edit link", "Delete link", "Watch video", "Download link", "Rate video"):
+        for label in ("Edit video", "Delete video", "Watch video", "Download video", "Rate video"):
             self._ctx_menu.entryconfigure(label, state=state)
         self._ctx_menu.tk_popup(event.x_root, event.y_root)
 
     def _on_double_click(self, event) -> None:
         """Double-click opens edit dialog for the selected row."""
         if self.selection():
-            self.parent.link_operations.edit_selected_link()
+            self.parent.link_operations.edit_selected_video()
 
     def setup_headings(self):
         headings = {
-            "video_id": "#",
             "video_title": "Title",
-            "video_link": "Link",
+            "video_link": "URL",
             "video_channel": "Channel",
             "video_rating": "Rating",
         }
@@ -130,7 +128,6 @@ class TreeViewSetup(ttk.Treeview):
 
     def setup_columns(self):
         column_configs = {
-            "video_id": {"width": 15, "minwidth": 15},
             "video_title": {"width": 400, "minwidth": 150},
             "video_link": {"width": 400, "minwidth": 150},
             "video_channel": {"width": 150, "minwidth": 50},

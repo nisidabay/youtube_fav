@@ -64,24 +64,27 @@ source .venv/bin/activate
 python weblinks.py
 ```
 
-The database (`videos.db`) is auto-created on first run. 20 default categories are pre-populated.
+The database (`videos.db`) is auto-created on first run. Categories are pre-populated.
 
 ### Sidebar Sections
 
 | Section | Actions |
 |---|---|
-| **Videos** | Add link, Edit link, Delete link, Filter links, Rate video, Categories, Refresh, Download link, Validate links, Watch video |
-| **Appearance** | Themes... (theme chooser dialog), Dark mode (quick toggle) |
-| **Database** | Db backup, Db restore |
+| **CRUD** | Add video, Edit video, Delete video |
+| **Media** | Watch video, Browse YouTube, Download video, Validate videos |
+| **Metadata** | Rate video, Filter videos, Categories |
+| **Data** | Refresh |
+| **Appearance** | Themes..., Dark mode |
+| **Database** | Backup DB, Restore DB |
 
 A standalone **Exit** button sits at the bottom of the sidebar, outside collapsible sections. Clicking it or the window close button saves sidebar state and quits the application.
 
 ### Treeview
 
 - **Double-click** a row to edit it
-- **Right-click** for context menu (10 actions; selection-dependent items disabled when nothing selected)
+- **Right-click** for context menu (selection-dependent items disabled when nothing selected)
 - Links with notes shown in **green**, broken links in **red**
-- **Ctrl+click** or **Shift+click** for multi-select (delete multiple videos at once)
+- **Double-click** a row to edit it
 - **Click column heading** to sort by that column (toggles ascending → descending)
 - Column headings: `#`, `Title`, `Link`, `Channel`, `Rating`
 
@@ -99,7 +102,7 @@ A standalone **Exit** button sits at the bottom of the sidebar, outside collapsi
 weblinks.py             → Entry point
 make_gui.py             → Main window, async polling, theme/backup
 ├── link_operations.py    → Action dispatcher (all button clicks)
-├── chatty_crud.py        → SQLite CRUD layer (9 tables)
+├── chatty_crud.py        → SQLite CRUD layer (4 tables)
 ├── async_worker.py       → asyncio event loop on daemon thread
 ├── create_widgets.py     → Widget factory + Treeview
 └── collap_frame.py       → Accordion sidebar
@@ -131,7 +134,7 @@ Long-running I/O (downloads, URL validation) runs on a daemon thread with its ow
 
 ### Database
 
-SQLite3 with 9 tables: `videos`, `categories`, `video-categories` (M:1), `info`, `video-info` (1:1), `ratings`, `video-ratings` (M:1), `subcategories`, `video-subcategories` (M:N). Full cascading deletes on video removal.
+SQLite3 with 4 tables: `videos` (id, title, link, channel, category_id, rating 0-5, notes), `categories` (id, name), `subcategories` (id, name, category_id), `video_subcategories` (video_id, subcategory_id). Foreign keys enforced; `video_subcategories` cascades on delete.
 
 ## Testing
 
@@ -139,7 +142,7 @@ SQLite3 with 9 tables: `videos`, `categories`, `video-categories` (M:1), `info`,
 pytest tests/ -v
 ```
 
-22 tests covering async worker lifecycle and URL validation.
+47 tests covering async worker lifecycle, URL validation, and CRUD operations.
 
 ## Configuration
 

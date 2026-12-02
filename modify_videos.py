@@ -133,6 +133,23 @@ class ModifyVideos:
             self.modifyvideos_dialog, text="Subcategories")
         subcat_frame.pack(pady=5, padx=20, fill=tk.X)
 
+        # -- Separator + New button at top of subcategory panel
+        ttk.Separator(subcat_frame, orient=tk.HORIZONTAL).pack(
+            fill=tk.X, padx=20, pady=(10, 8)
+        )
+        self.add_new_subcat_btn = ttk.Button(
+            subcat_frame,
+            text="+ New",
+            command=self._show_add_subcategory_dialog,
+            bootstyle="info-outline",
+        )
+        self.add_new_subcat_btn.pack(fill=tk.X, ipadx=40)
+        ToolTip(
+            self.add_new_subcat_btn,
+            text="Create a new subcategory under the current category",
+            bootstyle="info",
+        )
+
         # Current subcategories (left)
         left_frame = ttk.Frame(subcat_frame)
         left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
@@ -202,23 +219,9 @@ class ModifyVideos:
             side=tk.LEFT, fill=tk.BOTH, expand=True)
         avail_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Add new subcategory button
-        ttk.Separator(self.modifyvideos_dialog, orient=tk.HORIZONTAL).pack(
-            fill=tk.X, padx=20, pady=(10, 8)
-        )
-        self.add_new_subcat_btn = ttk.Button(
-            self.modifyvideos_dialog,
-            text="+ New",
-            command=self._show_add_subcategory_dialog,
-            bootstyle="info-outline",
-        )
-        self.add_new_subcat_btn.pack(fill=tk.X, ipadx=40)
-
         # -- Populate subcategories when category changes
         self.category_var.trace_add("write", self._update_subcategory_lists)
         self._update_subcategory_lists()
-        # -- Pre-select the video's current subcategories
-        self._preselect_current_subcategories()
 
         # --add_info Checkbutton
         self.info_var = tk.BooleanVar()
@@ -302,9 +305,7 @@ class ModifyVideos:
             else:
                 self.available_subcat_listbox.insert(tk.END, sub)
 
-    def _preselect_current_subcategories(self) -> None:
-        """No longer needed - lists are populated in _update_subcategory_lists."""
-        pass
+
 
     def _add_selected_subcategory(self) -> None:
         """Move selected subcategory from Available to Current."""
@@ -373,46 +374,7 @@ class ModifyVideos:
             self._update_subcategory_lists()
             messagebox.showinfo("Added", f"Subcategory '{name}' created.")
 
-    def _add_inline_subcategory(self) -> None:
-        """Create a new subcategory inline and add it to the video."""
-        name = self.new_subcategory_var.get().strip()
-        if not name:
-            messagebox.showwarning(
-                "Empty name", "Please enter a subcategory name.")
-            return
 
-        category = self.category_var.get()
-        if not category:
-            messagebox.showwarning(
-                "No category", "Please select a category first.")
-            return
-
-        category_id = self.master.db.get_category_id(category)
-        if category_id is None:
-            messagebox.showerror("Error", f"Category '{category}' not found.")
-            return
-
-        # Check for duplicates
-        existing = self.master.db.get_subcategories_for_category(category)
-        if name in existing:
-            messagebox.showinfo(
-                "Already exists",
-                f"Subcategory '{name}' already exists under '{category}'.",
-            )
-            self.new_subcategory_var.set("")
-            self._update_subcategory_lists()
-            return
-
-        # Insert into database
-        new_id = self.master.db.insert_subcategory(category_id, name)
-        if new_id is None:
-            messagebox.showerror("Error", "Failed to create subcategory.")
-            return
-
-        # Add to current list
-        self.current_subcat_listbox.insert(tk.END, name)
-        self.new_subcategory_var.set("")
-        self._update_subcategory_lists()
 
     def _get_selected_subcategories(self) -> list[str]:
         """Return list of subcategory names currently linked to the video."""

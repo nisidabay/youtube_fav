@@ -5,19 +5,20 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
 
-import ttkbootstrap as ttk  # type:ignore
+import ttkbootstrap as ttk  # type: ignore
 import yaml
 from ttkbootstrap.tooltip import ToolTip
 
-from backup_utils import create_backup, restore_backup
 from chatty_crud import ManageDB
-from choose_themes import ChooseThemes
-from collap_frame import CollapsingFrame
-from create_widgets import *  # noqa: F401,F403
-from create_widgets import UI_FONT, UI_FONT_BOLD
+from create_widgets import (
+    TreeViewSetup,
+    UI_FONT,
+    UI_FONT_BOLD,
+)
 from async_worker import AsyncWorker
 from link_operations import LinkOperations
 from progressbar_dialog import ProgressDialog
+from sidebar import SidebarBuilder
 
 script_dir = Path(__file__).resolve().parent
 UI_STATE_FILE = script_dir / "ui_state.yaml"
@@ -33,7 +34,8 @@ class MakeGui(ttk.Window):
 
         super().__init__(themename=primary_theme)
         self.title("YouTube Favorites")
-        self.geometry("1000x600")
+        self.geometry("1200x650")
+        self.center_window(1200, 650)
 
         # Async worker for downloads and validation
         self.worker = AsyncWorker()
@@ -50,16 +52,24 @@ class MakeGui(ttk.Window):
         # Cached total count (no filter) for "X of Y" display
         self._total_count: int = 0
 
-        self.db = Database()
+        self.db = ManageDB()
 
         # Column sort state (must be before _pack_widgets — init tree update needs it)
         self._sort_column: str | None = None
         self._sort_reverse: bool = False
 
-        self._pack_widgets()
+        # Build sidebar (treeview, buttons, status bar)
+        self.link_operations = LinkOperations(self)
+        SidebarBuilder(self)
+        self.update_data()
 
         # Bind column heading clicks to sort
-        for col in ("video_id", "video_title", "video_link", "video_channel", "video_rating"):
+        for col in (
+            "video_title",
+            "video_link",
+            "video_channel",
+            "video_rating",
+        ):
             self.treeview.heading(col, command=lambda c=col: self._on_heading_click(c))
 
         # Restore saved UI state (expanded sections)
@@ -69,9 +79,9 @@ class MakeGui(ttk.Window):
         self.protocol("WM_DELETE_WINDOW", self.exit)
 
         # Keyboard shortcuts
-        self.bind("<Delete>", lambda _e: self.link_operations.delete_link())
-        self.bind("<Control-n>", lambda _e: self.link_operations.add_links())
-        self.bind("<Control-f>", lambda _e: self.link_operations.filter_links())
+        self.bind("<Delete>", lambda _e: self.link_operations.delete_video())
+        self.bind("<Control-n>", lambda _e: self.link_operations.add_videos())
+        self.bind("<Control-f>", lambda _e: self.link_operations.filter_videos())
 
         self._update_treeview()
 
@@ -122,12 +132,12 @@ class MakeGui(ttk.Window):
 
             broken_count = result.get("broken_count", 0)
             if broken_count == 0:
-                _msg = "All links are valid!"
+                _msg = "All videos are valid!"
             elif broken_count == 1:
-                _msg = f"{broken_count} invalid link found!"
+                _msg = f"{broken_count} invalid video found!"
             else:
-                _msg = f"{broken_count} invalid links found!"
-            messagebox.showinfo(title="Checking links", message=_msg)
+                _msg = f"{broken_count} invalid videos found!"
+            messagebox.showinfo(title="Checking videos", message=_msg)
 
         elif result_type == "download_progress":
             if self._download_progress is not None:
@@ -139,8 +149,8 @@ class MakeGui(ttk.Window):
                 self._download_progress.stop()
                 self._download_progress = None
             messagebox.showinfo(
-                title="Link Downloaded",
-                message=result.get("message", "Video link downloaded!"),
+                title="Video Downloaded",
+                message=result.get("message", "Video downloaded!"),
             )
 
         elif result_type == "download_error":
@@ -149,7 +159,7 @@ class MakeGui(ttk.Window):
                 self._download_progress = None
             messagebox.showerror(
                 title="Error",
-                message=result.get("message", "Failed to download link"),
+                message=result.get("message", "Failed to download video"),
             )
 
         elif result_type == "error":
@@ -163,280 +173,6 @@ class MakeGui(ttk.Window):
                 title="Worker Error",
                 message=result.get("message", "An internal error occurred"),
             )
-
-    def _pack_widgets(self) -> None:
-        """Creates and packs all the widgets."""
-
-        # Frames
-        sidebar_frame = ttk.Frame(self, width=180)
-        sidebar_frame.pack(side=tk.LEFT, fill=tk.Y)
-        sidebar_frame.pack_propagate(False)
-
-        # Scrollable canvas area (top part of sidebar)
-        sidebar_top = ttk.Frame(sidebar_frame)
-        sidebar_top.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-        sidebar_canvas = tk.Canvas(sidebar_top, highlightthickness=0, width=180)
-        sidebar_scrollbar = ttk.Scrollbar(
-            sidebar_top, orient="vertical", command=sidebar_canvas.yview
-        )
-        sidebar_canvas.configure(yscrollcommand=sidebar_scrollbar.set)
-
-        self.buttons_frame = CollapsingFrame(sidebar_canvas)
-        sidebar_canvas.create_window(
-            (0, 0), window=self.buttons_frame, anchor="nw", width=180,
-        )
-
-        # Update scroll region when contents change
-        def _update_scroll_region(*_args):
-            sidebar_canvas.configure(scrollregion=sidebar_canvas.bbox("all"))
-        self.buttons_frame.bind("<Configure>", _update_scroll_region)
-
-        sidebar_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        sidebar_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-
-        # Wire mousewheel scrolling on the canvas (cross-platform)
-        def _on_mousewheel(event):
-            sidebar_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
-        sidebar_canvas.bind("<MouseWheel>", _on_mousewheel)
-        # Linux (Button-4/5) scroll
-        sidebar_canvas.bind("<Button-4>", lambda _e: sidebar_canvas.yview_scroll(-1, "units"))
-        sidebar_canvas.bind("<Button-5>", lambda _e: sidebar_canvas.yview_scroll(1, "units"))
-
-        # Exit button — always visible at bottom of sidebar
-        exit_btn = ButtonCreator(
-            sidebar_frame,
-            text="Exit",
-            width=12,
-            command=self.exit,
-            bootstyle="secondary",
-        )
-        exit_btn.pack(side=tk.BOTTOM, pady=6)
-
-        main_frame = FrameCreator()
-        main_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-        # Treeview
-        self.treeview = TreeViewSetup(main_frame, parent=self)
-
-        self.link_operations = LinkOperations(self)
-
-        # Scrollbar
-        scrollbar = ScrollbarCreator(
-            main_frame, orient="vertical", command=self.treeview.yview
-        )
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-
-        # Configure treeview to use the scrollbar
-        self.treeview.configure(yscrollcommand=scrollbar.set)
-
-        # Status bar at the bottom
-        self._status_label = ttk.Label(self, text="", font=UI_FONT_SMALL, padding=(8, 3))
-        self._status_label.pack(side=tk.BOTTOM, fill=tk.X)
-
-        crud_frame = ttk.Frame(self.buttons_frame, padding=10)
-        # -- Video management buttons
-        self.add_button = ButtonCreator(
-            crud_frame,
-            text="Add link",
-            width=12,
-            command=self.link_operations.add_links,
-        )
-        self.add_button.pack(pady=10)
-
-        ToolTip(
-            self.add_button, text="Add new link to the database", bootstyle="info"
-        )
-
-        self.modify_button = ButtonCreator(
-            crud_frame,
-            text="Edit link",
-            width=12,
-            command=self.link_operations.edit_selected_link,
-        )
-        self.modify_button.pack(pady=10)
-
-        ToolTip(self.modify_button, text="Edit selected link", bootstyle="info")
-
-        self.delete_button = ButtonCreator(
-            crud_frame,
-            text="Delete link",
-            width=12,
-            command=self.link_operations.delete_link,
-        )
-        self.delete_button.pack(pady=10)
-
-        ToolTip(self.delete_button,
-                text="Delete selected links", bootstyle="danger")
-
-        self.filter_button = ButtonCreator(
-            crud_frame,
-            text="Filter links",
-            width=12,
-            command=self.link_operations.filter_links,
-        )
-        self.filter_button.pack(pady=10)
-
-        ToolTip(
-            self.filter_button,
-            text="Apply filters",
-            bootstyle="info",
-        )
-
-        self.rate_button = ButtonCreator(
-            crud_frame,
-            text="Rate video",
-            width=12,
-            command=self.link_operations.rate_selected_video,
-        )
-        self.rate_button.pack(pady=10)
-
-        ToolTip(
-            self.rate_button,
-            text="Apply rating to links",
-            bootstyle="info",
-        )
-
-        self.manage_categories_button = ButtonCreator(
-            crud_frame,
-            text="Categories",
-            width=12,
-            command=self.link_operations.modify_categories,
-        )
-        self.manage_categories_button.pack(pady=10)
-
-        ToolTip(
-            self.manage_categories_button,
-            text="Add or delete link categories",
-            bootstyle="info",
-        )
-
-        self.refresh_button = ButtonCreator(
-            crud_frame,
-            text="Refresh",
-            width=12,
-            command=self.update_data,
-        )
-        self.refresh_button.pack(pady=10)
-
-        ToolTip(self.refresh_button, text="Reset filters", bootstyle="info")
-
-        self.download_button = ButtonCreator(
-            crud_frame,
-            text="Download link",
-            width=12,
-            command=self.link_operations.download_link,
-        )
-        self.download_button.pack(pady=10)
-
-        ToolTip(
-            self.download_button,
-            text="Download the selected video",
-            bootstyle="info",
-        )
-
-        self.check_links_button = ButtonCreator(
-            crud_frame,
-            text="Validate links",
-            width=12,
-            command=self.link_operations.check_link,
-        )
-        self.check_links_button.pack(pady=10)
-
-        ToolTip(
-            self.check_links_button,
-            text="Check for invalid links",
-            bootstyle="info",
-        )
-
-        self.watch_button = ButtonCreator(
-            crud_frame,
-            text="Watch video",
-            width=12,
-            command=self.link_operations.watch_link,
-        )
-        self.watch_button.pack(pady=10)
-
-        ToolTip(
-            self.watch_button,
-            text="Watch video in the browser",
-            bootstyle="info",
-        )
-        self.buttons_frame.add(child=crud_frame, title="Videos")
-
-        # -- Appearance section (theme controls)
-        appearance_frame = ttk.Frame(self.buttons_frame, padding=10)
-
-        self.change_theme_button = ButtonCreator(
-            appearance_frame,
-            text="Themes...",
-            width=12,
-            command=lambda: ChooseThemes(self),
-            bootstyle="info",
-        )
-        self.change_theme_button.pack(pady=10)
-
-        ToolTip(
-            self.change_theme_button,
-            text="Change the appearance of the GUI",
-            bootstyle="info",
-        )
-
-        self.swap_var = tk.IntVar()
-        self.swap_theme_button = CheckButtonCreator(
-            master=appearance_frame,
-            text="Dark mode",
-            width=12,
-            variable=self.swap_var,
-            bootstyle="round-toggle" "info",
-            command=self.swap_theme,
-        )
-        self.swap_theme_button.pack(pady=10)
-
-        ToolTip(
-            self.swap_theme_button,
-            text="Change theme",
-            bootstyle="primary",
-        )
-        self.buttons_frame.add(child=appearance_frame, title="Appearance",
-                          bootstyle="info")
-
-        backup_frame = ttk.Frame(self.buttons_frame, padding=10)
-
-        self.backup_button = ButtonCreator(
-            backup_frame,
-            text="Db backup",
-            width=12,
-            command=Backup.backup,
-            bootstyle="warning",
-        )
-        self.backup_button.pack(pady=10)
-
-        ToolTip(
-            self.backup_button,
-            text="Backup database",
-            bootstyle="warning",
-        )
-
-        self.restore_button = ButtonCreator(
-            backup_frame,
-            text="Db restore",
-            width=12,
-            command=Backup.restore,
-            bootstyle="warning",
-        )
-        self.restore_button.pack(pady=10)
-
-        ToolTip(
-            self.restore_button,
-            text="Restore database",
-            bootstyle="warning",
-        )
-        self.buttons_frame.add(child=backup_frame, title="Database",
-                          bootstyle="warning")
-
-        # Update the data to display
-        self.update_data()
 
     def update_data(self, query: str = "all", query_arg: str = "") -> None:
         """
@@ -491,7 +227,6 @@ class MakeGui(ttk.Window):
             # Apply active sort if set
             if self._sort_column is not None:
                 col_map = {
-                    "video_id": "video_id",
                     "video_title": "title",
                     "video_link": "link",
                     "video_channel": "channel",
@@ -516,7 +251,7 @@ class MakeGui(ttk.Window):
                 channel: str = video["channel"]
                 rating: str = video["rating"]
                 self.treeview.insert(
-                    "", tk.END, values=(video_id, title, link, channel, rating)
+                    "", tk.END, iid=video_id, values=(title, link, channel, rating)
                 )
 
         else:
@@ -525,6 +260,7 @@ class MakeGui(ttk.Window):
             )
 
         self.color_link_with_info()
+        self._select_first_row()
         self._update_status_label()
 
     def _update_status_label(self) -> None:
@@ -547,13 +283,32 @@ class MakeGui(ttk.Window):
                 text=f"  {count} of {total} video{'s' if total != 1 else ''}  —  filtered by {desc}"
             )
 
+    def _select_first_row(self) -> None:
+        """Select the first row in the treeview so keyboard shortcuts work."""
+
+        children = self.treeview.get_children()
+        if children:
+            self.treeview.selection_set(children[0])
+            self.treeview.see(children[0])
+
     def color_link_with_info(self) -> None:
         """Color the links that have additional information."""
 
-        for item in self.treeview.get_children():
-            video_id: int = self.treeview.item(
-                item)["values"][0]  # type:ignore
-            if self.db.get_info_id(video_id):
+        # item_ids are the item IDs (video_ids) directly
+        item_ids = self.treeview.get_children()
+        if not item_ids:
+            return
+
+        # Build a set of video_ids that have notes (single query)
+        # item_ids are strings from treeview; convert DB ints to str for comparison
+        placeholders = ",".join("?" for _ in item_ids)
+        query = f"SELECT id FROM videos WHERE notes IS NOT NULL AND notes != '' AND id IN ({placeholders})"
+        self.db.cursor.execute(query, item_ids)
+        info_video_ids = {str(row[0]) for row in self.db.cursor.fetchall()}
+
+        # item_ids are the item IDs (video_ids) directly
+        for item in item_ids:
+            if item in info_video_ids:
                 self.treeview.item(item, tags=("information",))
             else:
                 self.treeview.item(item, tags=())
@@ -644,36 +399,3 @@ class MakeGui(ttk.Window):
                 self.buttons_frame.apply_expanded_state(state)
         except (OSError, yaml.YAMLError):
             pass  # non-fatal — use defaults
-
-
-class Database(ManageDB):
-    """Create the tables and connection for the database"""
-
-    def __init__(self):
-        super().__init__()
-
-
-class Backup:
-    """Backup and restore database"""
-
-    @staticmethod
-    def backup() -> None:
-        """backup database"""
-
-        confirmation = messagebox.askquestion(
-            "Confirmation",
-            message="This will backup the database.\n\nContinue?",
-        )
-
-        if confirmation == "yes":
-            create_backup()
-
-    @staticmethod
-    def restore() -> None:
-        confirmation = messagebox.askquestion(
-            "Confirmation",
-            message="This will restore the database.\n\nContinue?",
-        )
-
-        if confirmation == "yes":
-            restore_backup()

@@ -8,7 +8,7 @@ from create_widgets import UI_FONT
 
 
 class RateVideo:
-    """Rate links in the database."""
+    """Rate videos in the database."""
 
     def __init__(self, master, link_data: list) -> None:
         """
@@ -21,12 +21,12 @@ class RateVideo:
         """
         self.master = master
         self.link_data: list[tuple] = link_data
-        self.link_id = self.link_data[0]["video_id"]  # type:ignore
+        self.link_id = self.link_data[0]["video_id"]  # type: ignore
 
         # -- Create dialog
         self.ratelinks_dialog = tk.Toplevel(self.master)
         self.ratelinks_dialog.attributes("-topmost", True)
-        self.ratelinks_dialog.title("Rate link")
+        self.ratelinks_dialog.title("Rate video")
         self.ratelinks_dialog.geometry(self.master.center_window(550, 225))
         self.ratelinks_dialog.resizable(False, False)
 
@@ -50,14 +50,14 @@ class RateVideo:
         title.pack(pady=5)
 
         self.link_title_var = tk.StringVar(
-            value=self.link_data[0]["title"]  # type:ignore
+            value=self.link_data[0]["title"]  # type: ignore
         )
 
         link_title = ttk.Label(
             top_frame,
             width=60,
             textvariable=self.link_title_var,
-            bootstyle="info",  # type:ignore
+            bootstyle="info",  # type: ignore
             font=UI_FONT,
         )
         link_title.pack()
@@ -121,33 +121,29 @@ class RateVideo:
 
     def save_values(self) -> None:
         """
-        Save the rating for current link
+        Save the rating for current video.
 
         """
         self._update_values()
 
     def _update_values(self) -> None:
         """
-        Update the values of the current link in the database.
+        Update the values of the current video in the database.
         """
 
         current_rating: str = self.rating_var.get()
 
-        # -- If the link already has a rating this is an update
-        if self.master.db.get_rating_id_for_video(self.link_id):
-            self.master.db.update_rating_for_video(
-                self.link_id, current_rating
-            )
-            messagebox.showinfo(
-                title="Updated rating",
-                message=f"Updated rating for title\n\n{self.link_title_var.get()}",
-            )
-        else:
-            self.master.db.insert_rating_for_video(self.link_id, current_rating)
-            messagebox.showinfo(
-                title="Inserted rating",
-                message=f"Inserted rating for title\n\n{self.link_title_var.get()}",
-            )
+        # -- Save rating (now inline in videos.rating)
+        n = current_rating.count("*") if current_rating else 0
+        self.master.db.cursor.execute(
+            "UPDATE videos SET rating = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (n, self.link_id),
+        )
+        self.master.db.conn.commit()
+        messagebox.showinfo(
+            title="Rating saved",
+            message=f"Rating for title\n\n{self.link_title_var.get()}",
+        )
         # -- Refresh and display the new video in the Treeview
         self.master.update_data(query="all")
 

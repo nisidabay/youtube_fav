@@ -1,4 +1,3 @@
-# type: ignore
 import tkinter as tk
 from pathlib import Path
 
@@ -28,7 +27,7 @@ class ChooseThemes:
         # -- Create Toplevel
         self.theme_dialog = tk.Toplevel(self.master)
         self.theme_dialog.attributes("-topmost", True)
-        self.theme_dialog.title("Filter Dialog")
+        self.theme_dialog.title("Theme Chooser")
         self.theme_dialog.geometry(self.master.center_window(305, 250))
         self.theme_dialog.resizable(False, False)
         self.theme_dialog.columnconfigure((0, 1, 2, 3), weight=1)

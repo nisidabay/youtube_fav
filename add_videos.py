@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 import tkinter as tk
 from tkinter import messagebox
-import ttkbootstrap as ttk  # type:ignore
-from ttkbootstrap.tooltip import ToolTip  # type:ignore
+import ttkbootstrap as ttk  # type: ignore
+from ttkbootstrap.tooltip import ToolTip  # type: ignore
 from create_widgets import UI_FONT_SMALL
 from manage_clipboard import ClipboardSupport
 from typing import Any
@@ -27,7 +27,7 @@ class AddVideos:
         self.addvideos_dialog = tk.Toplevel(self.master)
         self.addvideos_dialog.attributes("-topmost", True)
         self.addvideos_dialog.title("Add Video")
-        self.addvideos_dialog.geometry(self.master.center_window(550, 500))
+        self.addvideos_dialog.geometry(self.master.center_window(550, 620))
         self.addvideos_dialog.resizable(False, False)
 
         self._create_widgets()
@@ -49,7 +49,7 @@ class AddVideos:
         ClipboardSupport(self.video_title_entry)
 
         # -- video_link Label
-        video_link = ttk.Label(self.addvideos_dialog, text="Link")
+        video_link = ttk.Label(self.addvideos_dialog, text="Video URL")
         video_link.pack(pady=5)
 
         # --video_link Entry
@@ -68,7 +68,7 @@ class AddVideos:
         # -- video_channel Combobox
         channels = self.master.db._show_channels()
         # --video_channel Entry
-        self.video_channel_var = tk.StringVar(value=channels[0])
+        self.video_channel_var = tk.StringVar(value=channels[0] if channels else "")
 
         self.cb_video_channel = ttk.Combobox(
             self.addvideos_dialog, textvariable=self.video_channel_var, values=channels
@@ -81,13 +81,12 @@ class AddVideos:
         self.cb_video_channel.pack(pady=5)
 
         # --video_categories Label
-        video_categories_label = ttk.Label(
-            self.addvideos_dialog, text="Category")
+        video_categories_label = ttk.Label(self.addvideos_dialog, text="Category")
         video_categories_label.pack(pady=5)
 
         # --video_categories Combobox
         categories = self.master.db._show_categories()
-        self.category_var = tk.StringVar(value=categories[0])
+        self.category_var = tk.StringVar(value=categories[0] if categories else "")
 
         self.cb_video_categories = ttk.Combobox(
             self.addvideos_dialog, textvariable=self.category_var, values=categories
@@ -182,8 +181,7 @@ class AddVideos:
             command=self._add_video,
         )
 
-        add_button.pack(padx=10, side=tk.LEFT, fill=tk.X,
-                        anchor=tk.CENTER, expand=True)
+        add_button.pack(padx=10, side=tk.LEFT, fill=tk.X, anchor=tk.CENTER, expand=True)
 
         ToolTip(
             add_button,
@@ -304,7 +302,7 @@ class AddVideos:
         """
         Validate the video details and add the new video to the database.
 
-        If all details are valid, it inserts the video into the 'videos_table'
+        If all details are valid, it inserts the video into the 'videos' table
         in the database, refreshes the video information in the Treeview,
         and closes the dialog.
         """
@@ -332,14 +330,8 @@ class AddVideos:
         )
         # -- The video contains additional information
         if self._check_video_info():
-            # -- Insert additional information in the database
-            self.info_id = self.master.db.insert_info(
-                self.info_dialog.additional_information
-            )
-            # -- Link video and info in the database
-            self.master.db.insert_video_info(
-                self.video_id,
-                self.info_id,
+            self.master.db.update_video_notes(
+                self.video_id, self.info_dialog.additional_information
             )
 
         # -- Refresh and display the new video in the Treeview
@@ -360,9 +352,6 @@ class AddVideos:
         Returns:
             bool: True if the video has additional information, False otherwise.
         """
-        if (
-            self.info_dialog is not None
-            and self.info_dialog.additional_information
-        ):
+        if self.info_dialog is not None and self.info_dialog.additional_information:
             return True
         return False
